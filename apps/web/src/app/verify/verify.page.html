@@ -1,0 +1,59 @@
+<div class="min-h-screen bg-dyas-surface flex items-center justify-center p-6">
+  <div class="w-full max-w-md bg-white border border-dyas-border rounded-2xl overflow-hidden">
+    <div class="bg-dyas-ink px-8 py-6 flex items-center gap-3">
+      <span class="font-black text-lg tracking-tight">
+        <span class="text-dyas-red">Dyas</span><span class="text-[#5b7cff]">Code</span><span class="text-white">IT</span>
+      </span>
+      <span class="ml-auto text-[11px] font-bold text-white/60">CERTIFICATE VERIFICATION</span>
+    </div>
+
+    <div class="p-8 flex flex-col gap-5">
+      @if (result.isLoading()) {
+        <p class="text-sm text-dyas-muted">Checking certificate…</p>
+      } @else if (result.value(); as v) {
+        @if (v.valid) {
+          <div class="flex items-center gap-3">
+            <span class="w-11 h-11 rounded-full bg-[#E4F7EC] text-dyas-green flex items-center justify-center">
+              <app-icon name="check" [size]="22" />
+            </span>
+            <div class="flex flex-col">
+              <span class="font-extrabold text-lg">Certificate valid</span>
+              <span class="text-xs text-dyas-muted">Verified against DyasCodeIT records</span>
+            </div>
+          </div>
+          <dl class="flex flex-col gap-3 mt-2 text-sm">
+            <div class="flex justify-between border-b border-dyas-border pb-2">
+              <dt class="text-dyas-muted">Student</dt><dd class="font-semibold">{{ v.studentName }}</dd>
+            </div>
+            <div class="flex justify-between border-b border-dyas-border pb-2">
+              <dt class="text-dyas-muted">Topic</dt><dd class="font-semibold">{{ v.topicName }}</dd>
+            </div>
+            <div class="flex justify-between border-b border-dyas-border pb-2">
+              <dt class="text-dyas-muted">Class</dt><dd class="font-semibold">{{ v.className }}</dd>
+            </div>
+            <div class="flex justify-between border-b border-dyas-border pb-2">
+              <dt class="text-dyas-muted">Teacher</dt><dd class="font-semibold">{{ v.teacherName }}</dd>
+            </div>
+            <div class="flex justify-between">
+              <dt class="text-dyas-muted">Issued</dt><dd class="font-semibold">{{ v.issuedAt | date: 'mediumDate' }}</dd>
+            </div>
+          </dl>
+        } @else {
+          <div class="flex items-center gap-3">
+            <span class="w-11 h-11 rounded-full bg-[#FFECEC] text-dyas-red flex items-center justify-center">
+              <app-icon name="close" [size]="22" />
+            </span>
+            <div class="flex flex-col">
+              <span class="font-extrabold text-lg">Not a valid certificate</span>
+              <span class="text-xs text-dyas-muted">This code doesn't match any active certificate</span>
+            </div>
+          </div>
+        }
+      } @else if (result.error()) {
+        <p class="text-sm text-dyas-red">Couldn't check this certificate right now. Try again shortly.</p>
+      }
+
+      <a routerLink="/" class="mt-2 text-center text-sm font-bold text-dyas-blue">Back to DyasCodeIT</a>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,89 @@
+<div class="p-6 lg:p-8 flex flex-col gap-6 max-w-6xl">
+  <div class="flex items-center justify-between flex-wrap gap-3">
+    <div>
+      <h1 class="m-0 font-black text-2xl tracking-tight">Your classes</h1>
+      <p class="m-0 mt-1 text-sm text-dyas-muted">{{ activeClassCount() }} active class{{ activeClassCount() === 1 ? '' : 'es' }}</p>
+    </div>
+    <button type="button" (click)="openNew()" class="font-extrabold text-sm text-white bg-dyas-blue px-5 py-3 rounded-xl">
+      + Create class
+    </button>
+  </div>
+
+  <div class="flex flex-wrap gap-3">
+    <a routerLink="/teacher/grading" class="flex items-center gap-3 bg-white border border-dyas-border rounded-2xl px-5 py-4">
+      <app-icon name="check" [size]="18" />
+      <span class="font-bold text-sm">Grading queue</span>
+    </a>
+    <a routerLink="/teacher/billing" class="flex items-center gap-3 bg-white border border-dyas-border rounded-2xl px-5 py-4">
+      <app-icon name="trophy" [size]="18" />
+      <span class="font-bold text-sm">Billing & subscription</span>
+    </a>
+  </div>
+
+  @if (classes.isLoading()) {
+    <p class="text-sm text-dyas-muted">Loading…</p>
+  } @else if (classes.value(); as list) {
+    @if (list.length === 0) {
+      <div class="bg-white border border-dashed border-dyas-border rounded-2xl p-10 text-center flex flex-col items-center gap-3">
+        <app-icon name="class" [size]="28" />
+        <p class="m-0 text-sm text-dyas-muted">Create your first class from a published topic.</p>
+        <button type="button" (click)="openNew()" class="font-bold text-sm text-dyas-blue">Create a class →</button>
+      </div>
+    } @else {
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        @for (c of list; track c.id) {
+          <a [routerLink]="['/teacher/classes', c.id]" class="bg-white border border-dyas-border rounded-2xl overflow-hidden flex flex-col">
+            <div class="h-2" [class]="c.active ? 'bg-dyas-blue' : 'bg-dyas-muted'"></div>
+            <div class="p-4.5 flex flex-col gap-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-extrabold text-[15px]">{{ c.name }}</span>
+                <span class="font-mono text-[10px] font-bold text-dyas-blue bg-[#EDF1FF] px-2 py-1 rounded">{{ c.code }}</span>
+              </div>
+              <span class="text-xs font-medium text-dyas-muted">{{ c.topic?.name }}</span>
+              <span class="text-xs font-bold text-dyas-ink">{{ c.studentCount ?? 0 }} students</span>
+            </div>
+          </a>
+        }
+      </div>
+    }
+  }
+</div>
+
+@if (showNew()) {
+  <div class="fixed inset-0 bg-black/40 flex items-center justify-center p-6 z-50" (click)="closeNew()">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-6 flex flex-col gap-4" (click)="$event.stopPropagation()">
+      <h2 class="m-0 font-extrabold text-lg">Create a class</h2>
+
+      @if (activeClassCount() >= freeLimit) {
+        <div class="bg-[#FFF6D6] border border-[#FFE58a] rounded-xl p-4 flex flex-col gap-2">
+          <span class="font-extrabold text-sm">Free tier limit reached</span>
+          <p class="m-0 text-xs text-[#8a6d0b]">You have {{ freeLimit }} active classes on the free tier. Upgrade to Premium for unlimited classes.</p>
+          <button type="button" [disabled]="upgrading()" (click)="upgrade()" class="self-start font-extrabold text-xs text-white bg-dyas-blue px-4 py-2 rounded-lg disabled:opacity-50">
+            {{ upgrading() ? 'Redirecting…' : 'Upgrade to Premium' }}
+          </button>
+        </div>
+      }
+
+      <select [ngModel]="topicId()" (ngModelChange)="topicId.set($event)" class="border border-dyas-border rounded-xl py-3 px-4 text-sm">
+        @for (t of topics.value(); track t.id) {
+          <option [value]="t.id">{{ t.name }}</option>
+        }
+      </select>
+      <input [ngModel]="name()" (ngModelChange)="name.set($event)" placeholder="Class name" class="border border-dyas-border rounded-xl py-3 px-4 text-sm" />
+      <input [ngModel]="schedule()" (ngModelChange)="schedule.set($event)" placeholder="Schedule (optional)" class="border border-dyas-border rounded-xl py-3 px-4 text-sm" />
+
+      @if (error()) {
+        <p class="m-0 text-sm text-dyas-red">{{ error() }}</p>
+      }
+
+      <button
+        type="button"
+        [disabled]="creating() || name().trim().length === 0 || !topicId()"
+        (click)="create()"
+        class="font-extrabold text-sm text-white bg-dyas-blue py-3.5 rounded-xl disabled:opacity-50"
+      >
+        {{ creating() ? 'Creating…' : 'Create class' }}
+      </button>
+    </div>
+  </div>
+}

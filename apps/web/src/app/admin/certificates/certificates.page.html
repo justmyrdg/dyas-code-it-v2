@@ -1,0 +1,68 @@
+<div class="p-6 lg:p-8 flex flex-col gap-6">
+  <div class="flex items-center justify-between flex-wrap gap-3">
+    <div class="flex items-center gap-2.5">
+      <h1 class="m-0 font-black text-2xl tracking-tight">Certificates</h1>
+      @if (data.value(); as d) {
+        <span class="text-xs font-bold text-dyas-muted">{{ d.total }} issued platform-wide</span>
+      }
+    </div>
+
+    <label class="flex items-center gap-2 bg-white border border-dyas-border rounded-xl px-3.5 py-2.5 w-full sm:w-72">
+      <app-icon name="search" [size]="15" class="text-dyas-muted" />
+      <input
+        [ngModel]="search()"
+        (ngModelChange)="onSearchInput($event)"
+        placeholder="Search by student or ID…"
+        class="flex-1 text-sm border-0 outline-none"
+      />
+    </label>
+  </div>
+
+  <div class="bg-white border border-dyas-border rounded-2xl overflow-hidden overflow-x-auto">
+    <table class="w-full text-sm border-collapse min-w-[720px]">
+      <thead>
+        <tr class="border-b border-dyas-border">
+          <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">Student</th>
+          <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">Course</th>
+          <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">Issued</th>
+          <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">Cert ID</th>
+          <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (data.isLoading()) {
+          <tr><td colspan="5" class="px-5 py-6 text-sm text-dyas-muted">Loading…</td></tr>
+        } @else if (data.value(); as d) {
+          @for (c of d.certificates; track c.id) {
+            <tr class="border-b border-dyas-border last:border-b-0">
+              <td class="px-5 py-3.5">
+                <div class="flex items-center gap-3">
+                  <span class="w-8 h-8 flex-none rounded-lg text-white flex items-center justify-center font-extrabold text-[11px]" [class]="avatarColor(c.studentId)">
+                    {{ initials(c.studentName) }}
+                  </span>
+                  <span class="font-bold">{{ c.studentName }}</span>
+                </div>
+              </td>
+              <td class="px-5 py-3.5 text-[#B8860B] font-semibold">{{ c.courseName }}</td>
+              <td class="px-5 py-3.5 text-dyas-muted">{{ formatDate(c.issuedAt) }}</td>
+              <td class="px-5 py-3.5 font-mono text-xs font-bold text-dyas-blue">{{ c.code }}</td>
+              <td class="px-5 py-3.5">
+                <div class="flex items-center gap-2">
+                  @if (c.status === 'ACTIVE') {
+                    <span class="text-[11px] font-extrabold text-dyas-green bg-[#E4F7EC] px-2.5 py-1 rounded-full">Valid</span>
+                    <button type="button" (click)="setStatus(c, 'REVOKED')" class="text-[11px] font-extrabold text-dyas-red bg-[#FFECEC] px-2.5 py-1 rounded-full">Revoke</button>
+                  } @else {
+                    <span class="text-[11px] font-extrabold text-dyas-red bg-[#FFECEC] px-2.5 py-1 rounded-full">Revoked</span>
+                    <button type="button" (click)="setStatus(c, 'ACTIVE')" class="text-[11px] font-extrabold text-dyas-muted bg-dyas-surface px-2.5 py-1 rounded-full">Reinstate</button>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="px-5 py-6 text-sm text-dyas-muted">No certificates found.</td></tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

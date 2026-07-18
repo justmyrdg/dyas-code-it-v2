@@ -1,0 +1,72 @@
+<div class="p-6 lg:p-8 flex flex-col gap-6 max-w-5xl">
+  @if (classRoom.value(); as cls) {
+    <div>
+      <h1 class="m-0 font-black text-2xl tracking-tight">{{ cls.name }}</h1>
+      <p class="m-0 mt-1 text-sm font-medium text-dyas-muted">
+        {{ cls.topic?.name }} · code
+        <span class="font-mono font-bold text-dyas-blue">{{ cls.code }}</span>
+      </p>
+    </div>
+
+    <div class="flex gap-2 bg-white border border-dyas-border rounded-xl p-1 w-fit">
+      <button type="button" (click)="setTab('roster')" class="text-sm font-bold px-4 py-2 rounded-lg" [class]="tab() === 'roster' ? 'bg-dyas-ink text-white' : 'text-dyas-muted'">
+        Roster
+      </button>
+      <button type="button" (click)="setTab('announcements')" class="text-sm font-bold px-4 py-2 rounded-lg" [class]="tab() === 'announcements' ? 'bg-dyas-ink text-white' : 'text-dyas-muted'">
+        Announcements
+      </button>
+    </div>
+
+    @if (tab() === 'roster') {
+      @if (roster.isLoading()) {
+        <p class="text-sm text-dyas-muted">Loading roster…</p>
+      } @else if (roster.value(); as list) {
+        @if (list.length === 0) {
+          <p class="text-sm text-dyas-muted">No students enrolled yet. Share the class code above.</p>
+        } @else {
+          <div class="bg-white border border-dyas-border rounded-2xl overflow-hidden">
+            @for (e of list; track e.id) {
+              <div class="flex items-center justify-between px-5 py-3.5 border-b border-dyas-border last:border-b-0">
+                <div class="flex flex-col">
+                  <span class="font-semibold text-sm">{{ e.student?.name }}</span>
+                  <span class="text-xs text-dyas-muted">{{ e.student?.email }}</span>
+                </div>
+                <span class="font-bold text-xs text-dyas-green">{{ e.progressPct ?? 0 }}% complete</span>
+              </div>
+            }
+          </div>
+        }
+      }
+    } @else {
+      <div class="flex justify-end">
+        <button type="button" (click)="openNew()" class="font-extrabold text-xs text-white bg-dyas-blue px-4 py-2.5 rounded-lg">+ Post announcement</button>
+      </div>
+      @if (announcements.value(); as list) {
+        <div class="flex flex-col gap-3">
+          @for (a of list; track a.id) {
+            <div class="bg-white border border-dyas-border rounded-2xl p-5 flex flex-col gap-1.5">
+              <div class="flex items-center gap-2">
+                <app-icon name="megaphone" [size]="15" />
+                <span class="font-extrabold text-sm">{{ a.title }}</span>
+              </div>
+              <p class="m-0 text-sm text-dyas-muted whitespace-pre-line">{{ a.body }}</p>
+            </div>
+          }
+        </div>
+      }
+    }
+  }
+</div>
+
+@if (showNew()) {
+  <div class="fixed inset-0 bg-black/40 flex items-center justify-center p-6 z-50" (click)="showNew.set(false)">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-6 flex flex-col gap-4" (click)="$event.stopPropagation()">
+      <h2 class="m-0 font-extrabold text-lg">Post announcement</h2>
+      <input [ngModel]="title()" (ngModelChange)="title.set($event)" placeholder="Title" class="border border-dyas-border rounded-xl py-3 px-4 text-sm" />
+      <textarea [ngModel]="body()" (ngModelChange)="body.set($event)" rows="4" placeholder="Message" class="border border-dyas-border rounded-xl py-3 px-4 text-sm"></textarea>
+      <button type="button" [disabled]="posting() || title().trim().length === 0" (click)="post()" class="font-extrabold text-sm text-white bg-dyas-blue py-3.5 rounded-xl disabled:opacity-50">
+        {{ posting() ? 'Posting…' : 'Post' }}
+      </button>
+    </div>
+  </div>
+}

@@ -1,0 +1,58 @@
+<div class="flex flex-col h-full bg-dyas-ink rounded-2xl overflow-hidden">
+  <div class="flex items-center gap-2.5 px-4 py-3.5 border-b border-[#1f2536]">
+    <span class="w-8 h-8 rounded-lg bg-dyas-yellow flex items-center justify-center font-black text-sm text-dyas-ink">D</span>
+    <div class="flex flex-col">
+      <span class="font-extrabold text-[13px] text-white">Dyas</span>
+      <span class="text-[11px] text-[#8a92a0]">Hints, not answers</span>
+    </div>
+  </div>
+
+  <div class="flex-1 overflow-auto px-4 py-4 flex flex-col gap-3 min-h-[160px]">
+    @if (messages().length === 0) {
+      <p class="m-0 text-[13px] text-[#8a92a0] leading-relaxed">
+        Stuck on something? Ask Dyas — it'll ask you a question back instead of giving the answer away.
+      </p>
+    }
+    @for (m of messages(); track $index) {
+      <div class="flex" [class]="m.role === 'student' ? 'justify-end' : 'justify-start'">
+        <div
+          class="max-w-[85%] rounded-xl px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-line"
+          [class]="m.role === 'student' ? 'bg-dyas-blue text-white' : 'bg-[#161b2b] text-[#e6e8ee]'"
+        >
+          {{ m.content }}
+        </div>
+      </div>
+    }
+    @if (sending()) {
+      <div class="flex justify-start">
+        <div class="bg-[#161b2b] text-[#8a92a0] rounded-xl px-3.5 py-2.5 text-[13px]">Thinking…</div>
+      </div>
+    }
+  </div>
+
+  <div class="p-3 border-t border-[#1f2536] flex items-center gap-2">
+    <button
+      type="button"
+      (click)="toggleListening()"
+      class="w-9 h-9 flex-none rounded-full flex items-center justify-center transition-colors"
+      [class]="listening() ? 'bg-dyas-red text-white animate-pulse' : 'bg-[#161b2b] text-[#8a92a0]'"
+    >
+      <app-icon name="mic" [size]="16" />
+    </button>
+    <input
+      [ngModel]="draft()"
+      (ngModelChange)="draft.set($event)"
+      (keydown.enter)="send()"
+      placeholder="Ask Dyas anything…"
+      class="flex-1 bg-[#161b2b] text-white placeholder:text-[#5b6478] text-[13px] rounded-lg px-3 py-2.5 border border-[#2a3244]"
+    />
+    <button
+      type="button"
+      [disabled]="sending() || draft().trim().length === 0"
+      (click)="send()"
+      class="font-extrabold text-xs text-dyas-ink bg-dyas-yellow px-3.5 py-2.5 rounded-lg disabled:opacity-50"
+    >
+      Send
+    </button>
+  </div>
+</div>

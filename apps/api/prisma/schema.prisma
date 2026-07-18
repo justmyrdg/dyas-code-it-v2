@@ -1,0 +1,367 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  STUDENT
+  TEACHER
+  ADMIN
+}
+
+enum OAuthProvider {
+  GITHUB
+  GOOGLE
+  DEV
+}
+
+enum TopicStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum LessonStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum ActivityType {
+  QUIZ
+  CODE_CHALLENGE
+  FILL_BLANK
+  DEBUG
+}
+
+enum Difficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  COMPLETED
+  DROPPED
+}
+
+enum SubmissionStatus {
+  PENDING
+  GRADED
+  PASSED
+  FAILED
+}
+
+enum SubscriptionTier {
+  FREE
+  PREMIUM
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELED
+  PAST_DUE
+}
+
+enum CertificateStatus {
+  ACTIVE
+  REVOKED
+}
+
+enum ProjectVisibility {
+  PRIVATE
+  SHARED_WITH_TEACHER
+  PUBLIC
+}
+
+enum DyasContextType {
+  LESSON
+  ACTIVITY
+  ASSESSMENT
+  SANDBOX
+  GENERAL
+}
+
+model User {
+  id         String        @id @default(cuid())
+  role       UserRole      @default(STUDENT)
+  name       String
+  email      String        @unique
+  avatarUrl  String?
+  provider   OAuthProvider
+  providerId String?
+  createdAt  DateTime      @default(now())
+
+  classes        ClassRoom[]            @relation("TeacherClasses")
+  enrollments    Enrollment[]
+  progress       LessonProgress[]
+  activitySubs   ActivitySubmission[]
+  assessmentSubs AssessmentSubmission[]
+  subscription   TeacherSubscription?
+  certificates   Certificate[]
+  projects       PracticeProject[]
+  conversations  DyasConversation[]
+
+  @@unique([provider, providerId])
+}
+
+model Topic {
+  id          String      @id @default(cuid())
+  name        String
+  description String      @default("")
+  status      TopicStatus @default(DRAFT)
+  language    String      @default("python")
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  chapters     Chapter[]
+  classes      ClassRoom[]
+  certificates Certificate[]
+}
+
+model Chapter {
+  id          String @id @default(cuid())
+  topicId     String
+  title       String
+  description String @default("")
+  order       Int    @default(0)
+
+  topic      Topic              @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  lessons    Lesson[]
+  assessment ChapterAssessment?
+}
+
+model Lesson {
+  id         String       @id @default(cuid())
+  chapterId  String
+  title      String
+  content    String       @default("")
+  status     LessonStatus @default(DRAFT)
+  order      Int          @default(0)
+  objectives String[]     @default([])
+
+  chapter      Chapter          @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  codeExamples CodeExample[]
+  activities   MiniActivity[]
+  progress     LessonProgress[]
+}
+
+model CodeExample {
+  id             String @id @default(cuid())
+  lessonId       String
+  language       String @default("python")
+  code           String @default("")
+  description    String @default("")
+  expectedOutput String @default("")
+  order          Int    @default(0)
+
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+}
+
+model MiniActivity {
+  id          String       @id @default(cuid())
+  lessonId    String
+  type        ActivityType @default(QUIZ)
+  question    String
+  options     String[]     @default([])
+  answer      String       @default("")
+  starterCode String?
+  language    String?
+  difficulty  Difficulty   @default(BEGINNER)
+  order       Int          @default(0)
+
+  lesson      Lesson               @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  submissions ActivitySubmission[]
+}
+
+model ChapterAssessment {
+  id                 String @id @default(cuid())
+  chapterId          String @unique
+  title              String
+  passingScore       Int    @default(70)
+  retryCooldownHours Int    @default(24)
+  timeLimitMinutes   Int    @default(30)
+  /// AssessmentQuestion[] JSON
+  questions          Json   @default("[]")
+
+  chapter     Chapter                @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  submissions AssessmentSubmission[]
+}
+
+model ClassRoom {
+  id        String   @id @default(cuid())
+  topicId   String
+  teacherId String
+  name      String
+  code      String   @unique
+  schedule  String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  topic          Topic                  @relation(fields: [topicId], references: [id])
+  teacher        User                   @relation("TeacherClasses", fields: [teacherId], references: [id])
+  enrollments    Enrollment[]
+  progress       LessonProgress[]
+  activitySubs   ActivitySubmission[]
+  assessmentSubs AssessmentSubmission[]
+  announcements  Announcement[]
+  certificates   Certificate[]
+}
+
+model Enrollment {
+  id         String           @id @default(cuid())
+  studentId  String
+  classId    String
+  status     EnrollmentStatus @default(ACTIVE)
+  enrolledAt DateTime         @default(now())
+
+  student   User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  classRoom ClassRoom @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, classId])
+}
+
+model LessonProgress {
+  id             String   @id @default(cuid())
+  studentId      String
+  classId        String
+  lessonId       String
+  completed      Boolean  @default(false)
+  lastAccessedAt DateTime @default(now())
+
+  student   User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  classRoom ClassRoom @relation(fields: [classId], references: [id], onDelete: Cascade)
+  lesson    Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, classId, lessonId])
+}
+
+model ActivitySubmission {
+  id          String   @id @default(cuid())
+  studentId   String
+  activityId  String
+  classId     String
+  attempt     Int      @default(1)
+  answer      String   @default("")
+  correct     Boolean  @default(false)
+  submittedAt DateTime @default(now())
+
+  student   User         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  activity  MiniActivity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  classRoom ClassRoom    @relation(fields: [classId], references: [id], onDelete: Cascade)
+}
+
+model AssessmentSubmission {
+  id           String           @id @default(cuid())
+  studentId    String
+  assessmentId String
+  classId      String
+  attempt      Int              @default(1)
+  /// AssessmentAnswer[] JSON
+  answers      Json             @default("[]")
+  score        Int?
+  status       SubmissionStatus @default(PENDING)
+  feedback     String?
+  submittedAt  DateTime         @default(now())
+  gradedAt     DateTime?
+
+  student    User              @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  assessment ChapterAssessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  classRoom  ClassRoom         @relation(fields: [classId], references: [id], onDelete: Cascade)
+}
+
+model Announcement {
+  id        String   @id @default(cuid())
+  classId   String
+  title     String
+  body      String   @default("")
+  createdAt DateTime @default(now())
+
+  classRoom ClassRoom @relation(fields: [classId], references: [id], onDelete: Cascade)
+}
+
+model TeacherSubscription {
+  id                   String             @id @default(cuid())
+  teacherId            String             @unique
+  tier                 SubscriptionTier   @default(FREE)
+  status               SubscriptionStatus @default(ACTIVE)
+  stripeCustomerId     String?
+  stripeSubscriptionId String?
+  renewsAt             DateTime?
+
+  teacher User @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+}
+
+model PlatformSettings {
+  id                  String   @id @default("singleton")
+  defaultPassingScore Int      @default(70)
+  retryCooldownHours  Int      @default(24)
+  maxClassSize        Int      @default(50)
+  freeTierClassLimit  Int      @default(2)
+  premiumPriceUsd     Int      @default(29)
+  annualDiscountPct   Int      @default(0)
+  supportedLanguages  String[] @default(["english"])
+  maintenanceMode     Boolean  @default(false)
+  updatedAt           DateTime @updatedAt
+}
+
+model Certificate {
+  id               String            @id @default(cuid())
+  studentId        String
+  classId          String
+  topicId          String
+  code             String            @unique
+  verificationHash String
+  issuedAt         DateTime          @default(now())
+  status           CertificateStatus @default(ACTIVE)
+
+  student   User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  classRoom ClassRoom @relation(fields: [classId], references: [id], onDelete: Cascade)
+  topic     Topic     @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, classId])
+}
+
+model PracticeProject {
+  id          String            @id @default(cuid())
+  studentId   String
+  title       String
+  description String            @default("")
+  language    String            @default("python")
+  visibility  ProjectVisibility @default(PRIVATE)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  student  User             @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  versions ProjectVersion[]
+}
+
+model ProjectVersion {
+  id            String   @id @default(cuid())
+  projectId     String
+  versionNumber Int
+  code          String   @default("")
+  message       String   @default("")
+  createdAt     DateTime @default(now())
+
+  project PracticeProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, versionNumber])
+}
+
+model DyasConversation {
+  id          String          @id @default(cuid())
+  studentId   String
+  contextType DyasContextType @default(GENERAL)
+  contextId   String?
+  /// DyasMessage[] JSON
+  messages    Json            @default("[]")
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  student User @relation(fields: [studentId], references: [id], onDelete: Cascade)
+}

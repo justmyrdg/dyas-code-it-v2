@@ -1,0 +1,108 @@
+<div class="max-w-4xl mx-auto p-6 lg:p-8 flex flex-col gap-6">
+  @if (data.isLoading()) {
+    <p class="text-sm text-dyas-muted">Loading assessment…</p>
+  } @else if (data.value(); as d) {
+    @if (result(); as r) {
+      <div class="bg-white border border-dyas-border rounded-2xl p-8 flex flex-col items-center gap-3 text-center">
+        <span
+          class="w-14 h-14 rounded-full flex items-center justify-center"
+          [class]="r.status === 'PASSED' ? 'bg-[#E4F7EC] text-dyas-green' : r.status === 'PENDING' ? 'bg-[#FFF6D6] text-[#B8860B]' : 'bg-[#FFECEC] text-dyas-red'"
+        >
+          <app-icon [name]="r.status === 'PASSED' ? 'trophy' : 'check'" [size]="26" />
+        </span>
+        <h2 class="m-0 font-black text-2xl">
+          @if (r.status === 'PENDING') {
+            Submitted — awaiting grading
+          } @else if (r.status === 'PASSED') {
+            You passed!
+          } @else {
+            Not quite — you can retry
+          }
+        </h2>
+        @if (r.score !== null) {
+          <p class="m-0 text-sm text-dyas-muted">Score: {{ r.score }}%</p>
+        }
+      </div>
+    } @else if (d.lockedUntil) {
+      <div class="bg-white border border-dyas-border rounded-2xl p-8 text-center flex flex-col gap-2">
+        <h2 class="m-0 font-black text-xl">Retry cooldown</h2>
+        <p class="m-0 text-sm text-dyas-muted">You can retake this assessment after {{ d.lockedUntil | date: 'medium' }}.</p>
+      </div>
+    } @else {
+      <div class="flex items-center justify-between">
+        <h1 class="m-0 font-black text-2xl tracking-tight">{{ d.assessment.title }}</h1>
+        <span class="text-xs font-bold text-dyas-muted">{{ answeredCount() }} / {{ d.assessment.questions.length }} answered</span>
+      </div>
+
+      <div class="flex gap-2 flex-wrap">
+        @for (q of d.assessment.questions; track q.id; let i = $index) {
+          <button
+            type="button"
+            (click)="activeIndex.set(i)"
+            class="w-9 h-9 rounded-lg font-bold text-xs flex items-center justify-center"
+            [class]="i === activeIndex() ? 'bg-dyas-ink text-white' : (answers()[q.id] ? 'bg-[#E4F7EC] text-dyas-green' : 'bg-white border border-dyas-border text-dyas-muted')"
+          >
+            {{ i + 1 }}
+          </button>
+        }
+      </div>
+
+      @if (d.assessment.questions[activeIndex()]; as q) {
+        <div class="bg-white border border-dyas-border rounded-2xl p-6 flex flex-col gap-4">
+          <span class="font-mono text-[10px] font-bold text-dyas-blue uppercase">{{ q.kind }} · {{ q.points }} pts</span>
+          <p class="m-0 font-semibold text-base">{{ q.prompt }}</p>
+
+          @if (q.kind === 'MCQ') {
+            <div class="flex flex-col gap-2">
+              @for (opt of q.options; track opt) {
+                <label class="flex items-center gap-2.5 border border-dyas-border rounded-lg px-3.5 py-2.5 text-sm font-medium cursor-pointer">
+                  <input type="radio" [name]="'q-' + q.id" [checked]="answers()[q.id] === opt" (change)="setAnswer(q.id, opt)" />
+                  {{ opt }}
+                </label>
+              }
+            </div>
+          } @else if (q.kind === 'SHORT_ANSWER') {
+            <textarea
+              [ngModel]="answers()[q.id] ?? ''"
+              (ngModelChange)="setAnswer(q.id, $event)"
+              rows="5"
+              class="border border-dyas-border rounded-lg px-3.5 py-2.5 text-sm"
+              placeholder="Write your answer…"
+            ></textarea>
+          } @else {
+            <div class="h-56 rounded-xl overflow-hidden border border-dyas-border">
+              <app-monaco-editor
+                [code]="answers()[q.id] ?? q.starterCode ?? ''"
+                [language]="q.language ?? 'python'"
+                (codeChange)="setAnswer(q.id, $event)"
+              />
+            </div>
+          }
+        </div>
+
+        <div class="flex items-center justify-between">
+          <button
+            type="button"
+            [disabled]="activeIndex() === 0"
+            (click)="activeIndex.set(activeIndex() - 1)"
+            class="font-bold text-sm text-dyas-muted disabled:opacity-40"
+          >
+            ← Previous
+          </button>
+          @if (activeIndex() < d.assessment.questions.length - 1) {
+            <button type="button" (click)="activeIndex.set(activeIndex() + 1)" class="font-bold text-sm text-dyas-blue">Next →</button>
+          } @else {
+            <button
+              type="button"
+              [disabled]="submitting()"
+              (click)="submit()"
+              class="font-extrabold text-sm text-white bg-dyas-red px-6 py-3 rounded-xl disabled:opacity-50"
+            >
+              {{ submitting() ? 'Submitting…' : 'Submit assessment' }}
+            </button>
+          }
+        </div>
+      }
+    }
+  }
+</div>

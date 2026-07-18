@@ -1,0 +1,72 @@
+<div class="p-6 lg:p-8 flex flex-col gap-6 max-w-6xl">
+  <div class="flex items-center justify-between">
+    <h1 class="m-0 font-black text-2xl tracking-tight">Practice sandbox</h1>
+    <button type="button" (click)="openNew()" class="font-extrabold text-sm text-white bg-dyas-red px-5 py-3 rounded-xl">
+      + New project
+    </button>
+  </div>
+
+  @if (projects.isLoading()) {
+    <p class="text-sm text-dyas-muted">Loading…</p>
+  } @else if (projects.value(); as list) {
+    @if (list.length === 0) {
+      <div class="bg-white border border-dashed border-dyas-border rounded-2xl p-12 text-center flex flex-col items-center gap-3">
+        <span class="w-14 h-14 rounded-2xl bg-[#EDF1FF] text-dyas-blue flex items-center justify-center">
+          <app-icon name="sandbox" [size]="28" />
+        </span>
+        <h2 class="m-0 font-extrabold text-lg">No projects yet</h2>
+        <p class="m-0 text-sm text-dyas-muted max-w-sm">
+          Practice is separate from class — no grades, no deadlines. Start a project in any language and build whatever you want.
+        </p>
+        <button type="button" (click)="openNew()" class="font-bold text-sm text-dyas-blue">Create your first project →</button>
+      </div>
+    } @else {
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        @for (p of list; track p.id) {
+          <a [routerLink]="['/student/practice', p.id]" class="bg-white border border-dyas-border rounded-2xl p-4.5 flex flex-col gap-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-extrabold text-[15px]">{{ p.title }}</span>
+              <span class="font-mono text-[10px] font-bold text-dyas-muted uppercase">{{ p.language }}</span>
+            </div>
+            @if (p.description) {
+              <span class="text-xs text-dyas-muted line-clamp-2">{{ p.description }}</span>
+            }
+            <span
+              class="self-start text-[10px] font-bold px-2 py-1 rounded-full"
+              [class]="p.visibility === 'PUBLIC' ? 'text-dyas-green bg-[#E4F7EC]' : p.visibility === 'SHARED_WITH_TEACHER' ? 'text-dyas-blue bg-[#EDF1FF]' : 'text-dyas-muted bg-dyas-surface'"
+            >
+              {{ p.visibility.replace('_', ' ') }}
+            </span>
+          </a>
+        }
+      </div>
+    }
+  }
+</div>
+
+@if (showNew()) {
+  <div class="fixed inset-0 bg-black/40 flex items-center justify-center p-6 z-50" (click)="closeNew()">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-6 flex flex-col gap-4" (click)="$event.stopPropagation()">
+      <h2 class="m-0 font-extrabold text-lg">New project</h2>
+      <input
+        [ngModel]="title()"
+        (ngModelChange)="title.set($event)"
+        placeholder="Project name"
+        class="border border-dyas-border rounded-xl py-3 px-4 text-sm"
+      />
+      <select [ngModel]="language()" (ngModelChange)="language.set($event)" class="border border-dyas-border rounded-xl py-3 px-4 text-sm">
+        @for (l of languages; track l) {
+          <option [value]="l">{{ l }}</option>
+        }
+      </select>
+      <button
+        type="button"
+        [disabled]="creating() || title().trim().length === 0"
+        (click)="create()"
+        class="font-extrabold text-sm text-white bg-dyas-red py-3.5 rounded-xl disabled:opacity-50"
+      >
+        {{ creating() ? 'Creating…' : 'Create project' }}
+      </button>
+    </div>
+  </div>
+}

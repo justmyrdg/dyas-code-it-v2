@@ -1,0 +1,35 @@
+<div class="p-6 lg:p-8 flex flex-col gap-6 max-w-2xl">
+  <h1 class="m-0 font-black text-2xl tracking-tight">Billing</h1>
+
+  @if (subscription.value(); as sub) {
+    <div class="bg-dyas-ink rounded-2xl p-6 flex items-center justify-between">
+      <div class="flex flex-col gap-1.5">
+        <span class="font-mono text-[10px] font-bold tracking-wide text-dyas-yellow uppercase">Current plan</span>
+        <span class="font-black text-2xl text-white">{{ sub.tier === 'PREMIUM' ? 'Premium' : 'Free' }}</span>
+        <span class="text-xs text-[#aeb6c4]">Status: {{ sub.status }}</span>
+        @if (sub.renewsAt) {
+          <span class="text-xs text-[#aeb6c4]">Renews {{ sub.renewsAt | date: 'mediumDate' }}</span>
+        }
+      </div>
+      <app-icon name="trophy" [size]="32" />
+    </div>
+
+    @if (error()) {
+      <p class="m-0 text-sm text-dyas-red">{{ error() }}</p>
+    }
+
+    <div class="flex gap-3">
+      @if (sub.tier === 'FREE') {
+        <button type="button" [disabled]="busy()" (click)="upgrade()" class="font-extrabold text-sm text-white bg-dyas-blue px-5 py-3 rounded-xl disabled:opacity-50">
+          {{ busy() ? 'Redirecting…' : 'Upgrade to Premium — $5/mo' }}
+        </button>
+      } @else {
+        <button type="button" [disabled]="busy()" (click)="manage()" class="font-extrabold text-sm text-dyas-ink border border-dyas-border px-5 py-3 rounded-xl disabled:opacity-50">
+          {{ busy() ? 'Redirecting…' : 'Manage subscription' }}
+        </button>
+      }
+    </div>
+  } @else if (subscription.isLoading()) {
+    <p class="text-sm text-dyas-muted">Loading…</p>
+  }
+</div>

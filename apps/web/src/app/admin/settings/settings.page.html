@@ -1,0 +1,184 @@
+<div class="p-6 lg:p-8 flex flex-col gap-6 max-w-3xl">
+  <div class="flex items-center justify-between flex-wrap gap-3">
+    <h1 class="m-0 font-black text-2xl tracking-tight">Platform settings</h1>
+    <div class="flex items-center gap-3">
+      @if (saved()) {
+        <span class="text-xs font-bold text-dyas-green">Saved</span>
+      }
+      <button
+        type="button"
+        (click)="save()"
+        [disabled]="saving() || settings.isLoading()"
+        class="font-extrabold text-sm text-white bg-dyas-red px-5 py-2.5 rounded-xl disabled:opacity-50"
+      >
+        {{ saving() ? 'Saving…' : 'Save changes' }}
+      </button>
+    </div>
+  </div>
+
+  @if (settings.isLoading()) {
+    <p class="text-sm text-dyas-muted">Loading…</p>
+  } @else {
+    <!-- Grading & assessments -->
+    <div class="bg-white border border-dyas-border rounded-2xl p-5 flex flex-col gap-4">
+      <span class="font-extrabold text-sm">Grading &amp; assessments</span>
+
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <span class="block text-sm font-bold">Default passing score</span>
+          <span class="text-xs text-dyas-muted">Applied to new chapter assessments</span>
+        </div>
+        <div class="flex items-center gap-1 bg-[#EDF1FF] rounded-lg px-3 py-2">
+          <input
+            type="number"
+            min="0"
+            max="100"
+            [ngModel]="defaultPassingScore()"
+            (ngModelChange)="defaultPassingScore.set(+$event)"
+            class="w-10 bg-transparent text-dyas-blue font-bold text-sm text-right border-0 outline-none"
+          />
+          <span class="text-dyas-blue font-bold text-sm">%</span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <span class="block text-sm font-bold">Retry cooldown</span>
+          <span class="text-xs text-dyas-muted">Time before a failed assessment can be retaken</span>
+        </div>
+        <select
+          [ngModel]="retryCooldownHours()"
+          (ngModelChange)="retryCooldownHours.set(+$event)"
+          class="bg-[#EDF1FF] text-dyas-blue font-bold text-sm rounded-lg px-3 py-2 border-0 outline-none"
+        >
+          @for (h of retryCooldownOptions; track h) {
+            <option [value]="h">{{ h }} hours</option>
+          }
+        </select>
+      </div>
+
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <span class="block text-sm font-bold">Max class size</span>
+          <span class="text-xs text-dyas-muted">Hard limit per class, all tiers</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <input
+            type="number"
+            min="1"
+            [ngModel]="maxClassSize()"
+            (ngModelChange)="maxClassSize.set(+$event)"
+            class="w-14 border border-dyas-border rounded-lg px-2.5 py-1.5 text-sm font-bold text-right"
+          />
+          <span class="text-sm font-semibold text-dyas-muted">students</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subscription pricing -->
+    <div class="bg-white border border-dyas-border rounded-2xl p-5 flex flex-col gap-4">
+      <span class="font-extrabold text-sm">Subscription pricing</span>
+
+      <div class="flex items-center justify-between gap-4">
+        <span class="text-sm font-bold">Free tier class limit</span>
+        <div class="flex items-center gap-1.5">
+          <input
+            type="number"
+            min="0"
+            [ngModel]="freeTierClassLimit()"
+            (ngModelChange)="freeTierClassLimit.set(+$event)"
+            class="w-14 border border-dyas-border rounded-lg px-2.5 py-1.5 text-sm font-bold text-right"
+          />
+          <span class="text-sm font-semibold text-dyas-muted">classes</span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-4">
+        <span class="text-sm font-bold">Premium monthly price</span>
+        <div class="flex items-center gap-1 border border-dyas-border rounded-lg px-2.5 py-1.5">
+          <span class="text-sm font-semibold text-dyas-muted">$</span>
+          <input
+            type="number"
+            min="0"
+            [ngModel]="premiumPriceUsd()"
+            (ngModelChange)="premiumPriceUsd.set(+$event)"
+            class="w-12 border-0 outline-none text-sm font-bold"
+          />
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-4">
+        <span class="text-sm font-bold">Annual discount</span>
+        <div class="flex items-center gap-1 border border-dyas-border rounded-lg px-2.5 py-1.5">
+          <input
+            type="number"
+            min="0"
+            max="100"
+            [ngModel]="annualDiscountPct()"
+            (ngModelChange)="annualDiscountPct.set(+$event)"
+            class="w-10 border-0 outline-none text-sm font-bold text-right"
+          />
+          <span class="text-sm font-semibold text-dyas-muted">%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Authentication & integrations -->
+    <div class="bg-white border border-dyas-border rounded-2xl p-5 flex flex-col gap-4">
+      <span class="font-extrabold text-sm">Authentication &amp; integrations</span>
+
+      @for (row of [
+        { label: 'GitHub OAuth', badge: 'GH', color: 'bg-dyas-ink', connected: settings.value()?.integrations?.github },
+        { label: 'Google OAuth', badge: 'G', color: 'bg-dyas-blue', connected: settings.value()?.integrations?.google },
+        { label: 'Stripe billing', badge: 'S', color: 'bg-[#635BFF]', connected: settings.value()?.integrations?.stripe },
+        { label: 'Anthropic Claude API (Dyas)', badge: 'A', color: 'bg-dyas-red', connected: settings.value()?.integrations?.anthropic },
+      ]; track row.label) {
+        <div class="flex items-center justify-between gap-4">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg text-white flex items-center justify-center font-extrabold text-[10px]" [class]="row.color">{{ row.badge }}</span>
+            <span class="text-sm font-bold">{{ row.label }}</span>
+          </div>
+          <span
+            class="text-[11px] font-extrabold px-2.5 py-1 rounded-full"
+            [class]="row.connected ? 'text-dyas-green bg-[#E4F7EC]' : 'text-dyas-muted bg-dyas-surface'"
+          >
+            {{ row.connected ? 'Connected' : 'Not connected' }}
+          </span>
+        </div>
+      }
+    </div>
+
+    <!-- Platform -->
+    <div class="bg-white border border-dyas-border rounded-2xl p-5 flex flex-col gap-4">
+      <span class="font-extrabold text-sm">Platform</span>
+
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <span class="block text-sm font-bold">Supported languages</span>
+          <span class="text-xs text-dyas-muted">For Dyas hints &amp; UI</span>
+        </div>
+        <input
+          [ngModel]="supportedLanguagesText()"
+          (ngModelChange)="supportedLanguagesText.set($event)"
+          placeholder="english, spanish"
+          class="bg-[#EDF1FF] text-dyas-blue font-bold text-sm rounded-lg px-3 py-2 border-0 outline-none w-48"
+        />
+      </div>
+
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <span class="block text-sm font-bold">Maintenance mode</span>
+          <span class="text-xs text-dyas-muted">Shows a maintenance banner platform-wide</span>
+        </div>
+        <button
+          type="button"
+          (click)="toggleMaintenanceMode()"
+          class="w-11 h-6 rounded-full flex-none flex items-center px-0.5 transition-colors"
+          [class]="maintenanceMode() ? 'bg-dyas-red justify-end' : 'bg-dyas-border justify-start'"
+        >
+          <span class="w-5 h-5 rounded-full bg-white shadow"></span>
+        </button>
+      </div>
+    </div>
+  }
+</div>

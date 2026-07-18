@@ -1,0 +1,92 @@
+<div class="p-6 lg:p-8 flex flex-col gap-6 max-w-5xl">
+  <h1 class="m-0 font-black text-2xl tracking-tight">Grading queue</h1>
+
+  <select [ngModel]="selectedClassId()" (ngModelChange)="selectClass($event)" class="w-fit border border-dyas-border rounded-xl py-2.5 px-4 text-sm font-semibold">
+    <option value="">Select a class…</option>
+    @for (c of classes.value(); track c.id) {
+      <option [value]="c.id">{{ c.name }}</option>
+    }
+  </select>
+
+  @if (selectedClassId()) {
+    <div class="grid lg:grid-cols-[320px_1fr] gap-5">
+      <!-- queue list -->
+      <div class="bg-white border border-dyas-border rounded-2xl overflow-hidden h-fit">
+        @if (queue.isLoading()) {
+          <p class="p-4 text-sm text-dyas-muted">Loading…</p>
+        } @else if (queue.value(); as list) {
+          @if (list.length === 0) {
+            <p class="p-4 text-sm text-dyas-muted">Nothing pending — nice work.</p>
+          } @else {
+            @for (sub of list; track sub.id) {
+              <button
+                type="button"
+                (click)="openSubmission(sub)"
+                class="w-full text-left px-4 py-3.5 border-b border-dyas-border last:border-b-0 flex flex-col gap-1"
+                [class]="active()?.id === sub.id ? 'bg-[#FFF6D6]' : ''"
+              >
+                <span class="font-bold text-sm">{{ sub.student?.name }}</span>
+                <span class="text-xs text-dyas-muted">{{ sub.assessment?.title }} · attempt {{ sub.attempt }}</span>
+              </button>
+            }
+          }
+        }
+      </div>
+
+      <!-- submission detail -->
+      @if (active(); as sub) {
+        <div class="bg-white border border-dyas-border rounded-2xl p-6 flex flex-col gap-5">
+          <div>
+            <span class="font-extrabold text-lg">{{ sub.student?.name }}</span>
+            <p class="m-0 text-sm text-dyas-muted">{{ sub.assessment?.title }}</p>
+          </div>
+
+          @for (a of needsGrading(sub); track a.questionId) {
+            <div class="border border-dyas-border rounded-xl p-4 flex flex-col gap-2.5">
+              <span class="font-semibold text-sm">{{ questionPrompt(sub, a.questionId) }}</span>
+              <p class="m-0 text-sm bg-dyas-surface rounded-lg p-3 whitespace-pre-line">{{ a.answer }}</p>
+              <div class="flex items-center gap-3">
+                <label class="flex items-center gap-2 text-xs font-semibold">
+                  Score
+                  <input
+                    type="number"
+                    min="0"
+                    [max]="questionPoints(sub, a.questionId)"
+                    [ngModel]="scores()[a.questionId] ?? 0"
+                    (ngModelChange)="setScore(a.questionId, $event)"
+                    class="w-16 border border-dyas-border rounded-lg px-2 py-1.5"
+                  />
+                  / {{ questionPoints(sub, a.questionId) }}
+                </label>
+              </div>
+              <input
+                [ngModel]="feedbackByQuestion()[a.questionId] ?? ''"
+                (ngModelChange)="setFeedback(a.questionId, $event)"
+                placeholder="Feedback (optional)"
+                class="border border-dyas-border rounded-lg px-3 py-2 text-xs"
+              />
+            </div>
+          }
+
+          <label class="flex flex-col gap-1.5">
+            <span class="text-xs font-semibold text-dyas-muted">Overall feedback</span>
+            <textarea
+              [ngModel]="overallFeedback()"
+              (ngModelChange)="overallFeedback.set($event)"
+              rows="3"
+              class="border border-dyas-border rounded-lg px-3.5 py-2.5 text-sm"
+            ></textarea>
+          </label>
+
+          <button type="button" [disabled]="saving()" (click)="submitGrade()" class="self-start font-extrabold text-sm text-white bg-dyas-blue px-5 py-3 rounded-xl disabled:opacity-50">
+            {{ saving() ? 'Saving…' : 'Submit grade' }}
+          </button>
+        </div>
+      } @else {
+        <div class="bg-white border border-dashed border-dyas-border rounded-2xl p-10 text-center text-sm text-dyas-muted">
+          Select a submission to grade.
+        </div>
+      }
+    </div>
+  }
+</div>

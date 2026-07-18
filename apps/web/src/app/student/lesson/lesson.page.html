@@ -1,0 +1,84 @@
+<div class="flex flex-col lg:flex-row min-h-full">
+  <!-- OUTLINE -->
+  <aside class="lg:w-72 flex-none bg-white border-b lg:border-b-0 lg:border-r border-dyas-border p-4 flex flex-col gap-1 lg:h-full lg:overflow-auto">
+    <a [routerLink]="['/student/classes', classId()]" class="flex items-center gap-2 text-xs font-bold text-dyas-muted mb-2">
+      <app-icon name="chevronRight" [size]="12" class="rotate-180" />
+      Back to class
+    </a>
+    @if (topic.value(); as t) {
+      @for (chapter of t.chapters; track chapter.id) {
+        <div class="mb-2">
+          <div class="px-2 py-1.5 font-extrabold text-xs uppercase text-dyas-muted">{{ chapter.title }}</div>
+          @for (lesson of chapter.lessons; track lesson.id) {
+            <a
+              [routerLink]="['/student/classes', classId(), 'lessons', lesson.id]"
+              class="flex items-center gap-2.5 px-2 py-2 rounded-lg text-sm font-semibold"
+              [class]="lesson.id === lessonId() ? 'bg-[#FFECEC] text-dyas-red' : 'text-[#3a414e]'"
+            >
+              <span
+                class="w-5 h-5 rounded-full flex items-center justify-center flex-none"
+                [class]="completedLessonIds().has(lesson.id) ? 'bg-[#E4F7EC] text-dyas-green' : 'bg-dyas-surface text-dyas-muted'"
+              >
+                <app-icon name="check" [size]="11" />
+              </span>
+              {{ lesson.title }}
+            </a>
+          }
+        </div>
+      }
+    }
+  </aside>
+
+  <!-- CONTENT -->
+  <main class="flex-1 min-w-0 p-6 lg:p-8 flex flex-col gap-6 max-w-3xl">
+    @if (currentLesson(); as lesson) {
+      <div>
+        <h1 class="m-0 font-black text-2xl tracking-tight">{{ lesson.title }}</h1>
+        @if (lesson.objectives?.length) {
+          <ul class="mt-3 mb-0 pl-5 flex flex-col gap-1 text-sm text-dyas-muted">
+            @for (o of lesson.objectives; track o) {
+              <li>{{ o }}</li>
+            }
+          </ul>
+        }
+      </div>
+
+      <p class="m-0 text-sm leading-relaxed whitespace-pre-line text-[#3a414e]">{{ lesson.content }}</p>
+
+      @for (example of lesson.codeExamples; track example.id) {
+        <app-code-example [example]="example" />
+      }
+
+      @if (lesson.activities?.length) {
+        <h2 class="m-0 font-extrabold text-lg mt-2">Mini-activities</h2>
+        @for (activity of lesson.activities; track activity.id) {
+          <app-activity [activity]="activity" [classId]="classId()" />
+        }
+      }
+
+      <div class="flex items-center gap-3 mt-2">
+        <button
+          type="button"
+          [disabled]="marking() || isComplete()"
+          (click)="markComplete()"
+          class="font-extrabold text-sm text-white bg-dyas-green px-5 py-3 rounded-xl disabled:opacity-60"
+        >
+          @if (isComplete()) {
+            Completed ✓
+          } @else {
+            {{ marking() ? 'Saving…' : 'Mark lesson complete' }}
+          }
+        </button>
+      </div>
+    } @else if (topic.isLoading()) {
+      <p class="text-sm text-dyas-muted">Loading lesson…</p>
+    }
+  </main>
+
+  <!-- DYAS -->
+  <aside class="lg:w-80 flex-none p-4 lg:h-full">
+    <div class="h-[480px] lg:h-full lg:sticky lg:top-4">
+      <app-dyas-panel contextType="LESSON" [contextId]="lessonId()" />
+    </div>
+  </aside>
+</div>

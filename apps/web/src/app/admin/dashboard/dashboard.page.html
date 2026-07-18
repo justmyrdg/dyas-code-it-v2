@@ -1,0 +1,104 @@
+<div class="p-6 lg:p-8 flex flex-col gap-6">
+  <div>
+    <h1 class="m-0 font-black text-2xl tracking-tight">Platform overview</h1>
+    <p class="m-0 mt-1 text-sm text-dyas-muted">Curriculum, classes and accounts across DyasCodeIT.</p>
+  </div>
+
+  @if (data.isLoading()) {
+    <p class="text-sm text-dyas-muted">Loading…</p>
+  } @else if (data.value(); as d) {
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+      <div class="bg-white border border-dyas-border rounded-2xl p-4 flex flex-col gap-2">
+        <span class="text-[11px] font-semibold text-dyas-muted">Total teachers</span>
+        <span class="font-black text-2xl">{{ d.teachers }}</span>
+      </div>
+      <div class="bg-white border border-dyas-border rounded-2xl p-4 flex flex-col gap-2">
+        <span class="text-[11px] font-semibold text-dyas-muted">Total students</span>
+        <span class="font-black text-2xl">{{ d.students }}</span>
+      </div>
+      <div class="bg-white border border-dyas-border rounded-2xl p-4 flex flex-col gap-2">
+        <span class="text-[11px] font-semibold text-dyas-muted">Active classes</span>
+        <span class="font-black text-2xl">{{ d.activeClasses }}</span>
+      </div>
+      <div class="bg-white border border-dyas-border rounded-2xl p-4 flex flex-col gap-2">
+        <span class="text-[11px] font-semibold text-dyas-muted">Published topics</span>
+        <span class="font-black text-2xl">{{ d.publishedTopics }}</span>
+      </div>
+      <div class="bg-dyas-ink rounded-2xl p-4 flex flex-col gap-2 relative overflow-hidden">
+        <span class="absolute top-3 right-3 text-[10px] font-extrabold text-dyas-ink bg-dyas-yellow px-2 py-0.5 rounded">MRR</span>
+        <span class="text-[11px] font-semibold text-[#aeb6c4]">Monthly revenue</span>
+        <span class="font-black text-2xl text-white">${{ d.mrr | number }}</span>
+      </div>
+    </div>
+
+    <div class="grid lg:grid-cols-2 gap-3.5">
+      <div class="bg-white border border-dyas-border rounded-2xl p-5 flex flex-col gap-4">
+        <span class="font-extrabold text-sm">Signups · last 6 weeks</span>
+        <div class="flex items-end gap-1.5 h-28">
+          @for (count of d.signups; track $index) {
+            <div
+              class="flex-1 rounded-t"
+              [style.height.%]="(count / maxSignups()) * 100"
+              [style.background]="barColors[$index]"
+              [attr.title]="count + ' signups'"
+            ></div>
+          }
+        </div>
+      </div>
+
+      <div class="bg-white border border-dyas-border rounded-2xl p-5 flex flex-col gap-4">
+        <span class="font-extrabold text-sm">Free vs Premium</span>
+        <div class="flex flex-col gap-3">
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <span>Free · {{ d.freeCount }}</span>
+              <span class="text-dyas-muted">{{ freePct() }}%</span>
+            </div>
+            <div class="h-2 rounded-full bg-dyas-surface overflow-hidden">
+              <div class="h-full rounded-full bg-[#c7cbd4]" [style.width.%]="freePct()"></div>
+            </div>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <span>Premium · {{ d.premiumCount }}</span>
+              <span class="text-dyas-muted">{{ premiumPct() }}%</span>
+            </div>
+            <div class="h-2 rounded-full bg-dyas-surface overflow-hidden">
+              <div class="h-full rounded-full bg-dyas-blue" [style.width.%]="premiumPct()"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white border border-dyas-border rounded-2xl p-5 flex flex-col gap-3.5">
+      <span class="font-extrabold text-sm">Recent activity</span>
+      @for (item of d.activity; track $index) {
+        <div class="flex items-center gap-3">
+          <span class="w-7 h-7 flex-none rounded-lg flex items-center justify-center" [class]="activityIcon(item.type).classes">
+            <app-icon [name]="activityIcon(item.type).name" [size]="14" />
+          </span>
+          <span class="flex-1 text-sm font-medium">{{ item.message }}</span>
+          <span class="text-xs text-dyas-muted">{{ relativeTime(item.at) }}</span>
+        </div>
+      } @empty {
+        <p class="m-0 text-sm text-dyas-muted">No recent activity yet.</p>
+      }
+    </div>
+  }
+
+  <div class="flex flex-wrap gap-3">
+    <a routerLink="/admin/topics" class="flex items-center gap-3 bg-white border border-dyas-border rounded-2xl px-5 py-4">
+      <app-icon name="book" [size]="18" />
+      <span class="font-bold text-sm">Manage curriculum</span>
+    </a>
+    <a routerLink="/admin/teachers" class="flex items-center gap-3 bg-white border border-dyas-border rounded-2xl px-5 py-4">
+      <app-icon name="teacher" [size]="18" />
+      <span class="font-bold text-sm">Manage teachers</span>
+    </a>
+    <a routerLink="/admin/students" class="flex items-center gap-3 bg-white border border-dyas-border rounded-2xl px-5 py-4">
+      <app-icon name="student" [size]="18" />
+      <span class="font-bold text-sm">Manage students</span>
+    </a>
+  </div>
+</div>

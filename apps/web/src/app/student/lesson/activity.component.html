@@ -1,0 +1,56 @@
+<div class="bg-white border border-dyas-border rounded-2xl overflow-hidden">
+  <div class="px-4 py-3 border-b border-dyas-border flex items-center gap-2">
+    <span class="font-mono text-[10px] font-bold text-dyas-blue bg-[#EDF1FF] px-2 py-1 rounded uppercase">{{ activity().type.replace('_', ' ') }}</span>
+    <span class="font-mono text-[10px] font-bold text-dyas-muted uppercase">{{ activity().difficulty }}</span>
+  </div>
+  <div class="p-4 flex flex-col gap-3.5">
+    <p class="m-0 font-semibold text-sm">{{ activity().question }}</p>
+
+    @if (activity().type === 'QUIZ') {
+      <div class="flex flex-col gap-2">
+        @for (opt of activity().options; track $index) {
+          <label class="flex items-center gap-2.5 border border-dyas-border rounded-lg px-3.5 py-2.5 text-sm font-medium cursor-pointer" [class.bg-dyas-surface]="answer() === opt">
+            <input type="radio" [name]="'activity-' + activity().id" [checked]="answer() === opt" (change)="answer.set(opt)" />
+            {{ opt }}
+          </label>
+        }
+      </div>
+    } @else if (activity().type === 'FILL_BLANK') {
+      <input
+        [ngModel]="answer()"
+        (ngModelChange)="answer.set($event)"
+        placeholder="Your answer…"
+        class="border border-dyas-border rounded-lg px-3.5 py-2.5 text-sm font-mono"
+      />
+    } @else {
+      <div class="h-40 rounded-xl overflow-hidden border border-dyas-border">
+        <app-monaco-editor [code]="code()" [language]="activity().language ?? 'python'" (codeChange)="code.set($event)" />
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" [disabled]="running()" (click)="runCode()" class="font-extrabold text-xs text-white bg-dyas-ink px-4 py-2 rounded-lg disabled:opacity-50">
+          {{ running() ? 'Running…' : 'Run ▶' }}
+        </button>
+      </div>
+      @if (runResult(); as r) {
+        <div class="bg-dyas-ink font-mono text-xs rounded-lg p-3 whitespace-pre-wrap">
+          <span class="text-[#c3e88d]">{{ r.stdout || '(no output)' }}</span>
+          @if (r.stderr) {
+            <span class="text-dyas-red block">{{ r.stderr }}</span>
+          }
+        </div>
+      }
+    }
+
+    <div class="flex items-center gap-3">
+      <button type="button" [disabled]="submitting()" (click)="submit()" class="font-extrabold text-xs text-white bg-dyas-red px-4 py-2.5 rounded-lg disabled:opacity-50">
+        {{ submitting() ? 'Checking…' : 'Submit' }}
+      </button>
+      @if (submitResult(); as r) {
+        <span class="flex items-center gap-1.5 text-xs font-bold" [class]="r.correct ? 'text-dyas-green' : 'text-dyas-red'">
+          <app-icon [name]="r.correct ? 'check' : 'close'" [size]="14" />
+          {{ r.correct ? 'Correct!' : 'Not quite — try again.' }}
+        </span>
+      }
+    </div>
+  </div>
+</div>

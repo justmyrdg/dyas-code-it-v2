@@ -1,0 +1,71 @@
+<div class="p-6 lg:p-8 flex flex-col gap-6 max-w-6xl">
+  <div class="flex items-center justify-between">
+    <h1 class="m-0 font-black text-2xl tracking-tight">My classes</h1>
+    <button type="button" (click)="openJoin()" class="font-extrabold text-sm text-white bg-dyas-red px-5 py-3 rounded-xl">
+      + Join a class
+    </button>
+  </div>
+
+  @if (enrollments.isLoading()) {
+    <p class="text-sm text-dyas-muted">Loading…</p>
+  } @else if (enrollments.value(); as list) {
+    @if (list.length === 0) {
+      <div class="bg-white border border-dashed border-dyas-border rounded-2xl p-10 text-center flex flex-col items-center gap-3">
+        <app-icon name="class" [size]="32" />
+        <p class="m-0 text-sm text-dyas-muted">You haven't joined a class yet. Ask your teacher for a class code.</p>
+        <button type="button" (click)="openJoin()" class="font-bold text-sm text-dyas-blue">Enter a class code →</button>
+      </div>
+    } @else {
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        @for (e of list; track e.id) {
+          <a [routerLink]="['/student/classes', e.classId]" class="bg-white border border-dyas-border rounded-2xl overflow-hidden flex flex-col">
+            <div class="h-2 bg-dyas-blue"></div>
+            <div class="p-4.5 flex flex-col gap-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-extrabold text-[15px]">{{ e.classRoom?.name }}</span>
+                <span class="font-mono text-[10px] font-bold text-dyas-blue bg-[#EDF1FF] px-2 py-1 rounded">{{ e.classRoom?.code }}</span>
+              </div>
+              <span class="text-xs font-medium text-dyas-muted">{{ e.classRoom?.teacher?.name }} · {{ e.classRoom?.topic?.name }}</span>
+              <span
+                class="self-start text-[11px] font-bold px-2 py-1 rounded-full"
+                [class]="e.status === 'ACTIVE' ? 'text-dyas-green bg-[#E4F7EC]' : 'text-dyas-muted bg-dyas-surface'"
+              >
+                {{ e.status }}
+              </span>
+            </div>
+          </a>
+        }
+      </div>
+    }
+  }
+</div>
+
+@if (showJoin()) {
+  <div class="fixed inset-0 bg-black/40 flex items-center justify-center p-6 z-50" (click)="closeJoin()">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-6 flex flex-col gap-4" (click)="$event.stopPropagation()">
+      <div class="flex items-center justify-between">
+        <h2 class="m-0 font-extrabold text-lg">Join a class</h2>
+        <button type="button" (click)="closeJoin()" class="text-dyas-muted"><app-icon name="close" [size]="18" /></button>
+      </div>
+      <p class="m-0 text-sm text-dyas-muted">Enter the 6-character code your teacher shared with you.</p>
+      <input
+        [ngModel]="code()"
+        (ngModelChange)="code.set($event)"
+        maxlength="6"
+        placeholder="PY2K24"
+        class="font-mono text-lg tracking-[0.3em] uppercase text-center border border-dyas-border rounded-xl py-3 px-4"
+      />
+      @if (error()) {
+        <p class="m-0 text-sm text-dyas-red">{{ error() }}</p>
+      }
+      <button
+        type="button"
+        [disabled]="joining() || code().trim().length === 0"
+        (click)="join()"
+        class="font-extrabold text-sm text-white bg-dyas-red py-3.5 rounded-xl disabled:opacity-50"
+      >
+        {{ joining() ? 'Joining…' : 'Join class' }}
+      </button>
+    </div>
+  </div>
+}

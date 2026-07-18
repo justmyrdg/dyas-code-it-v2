@@ -1,0 +1,353 @@
+@if (topic.value(); as t) {
+  <div class="flex flex-col lg:flex-row lg:h-[calc(100vh-4rem)] bg-dyas-surface">
+    <!-- LEFT: curriculum tree -->
+    <aside class="lg:w-72 flex-none bg-white border-b lg:border-b-0 lg:border-r border-dyas-border overflow-y-auto p-4 flex flex-col gap-4">
+      <div class="flex items-center gap-2 px-1">
+        <app-icon name="book" [size]="16" class="text-dyas-blue" />
+        <span class="flex-1 font-bold text-sm truncate">{{ t.name }}</span>
+        <span
+          class="text-[10px] font-bold px-2 py-0.5 rounded-full"
+          [class]="t.status === 'PUBLISHED' ? 'text-dyas-green bg-[#E4F7EC]' : 'text-[#B8860B] bg-[#FFF6D6]'"
+        >
+          {{ t.status }}
+        </span>
+      </div>
+
+      <div class="flex flex-col gap-1">
+        @for (chapter of t.chapters; track chapter.id; let ci = $index) {
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center gap-2 px-1 py-1.5">
+              <span class="flex-1 text-[11px] font-extrabold uppercase text-dyas-muted truncate">Chapter {{ ci + 1 }} · {{ chapter.title }}</span>
+              <button type="button" (click)="openAssessmentEditor(chapter)" title="Chapter assessment" class="text-dyas-muted hover:text-dyas-red">
+                <app-icon name="trophy" [size]="13" />
+              </button>
+              <button type="button" (click)="deleteChapter(chapter.id)" class="text-dyas-muted hover:text-dyas-red">
+                <app-icon name="trash" [size]="13" />
+              </button>
+            </div>
+
+            @for (lesson of chapter.lessons; track lesson.id; let li = $index) {
+              <button
+                type="button"
+                (click)="selectLesson(chapter.id, lesson.id)"
+                class="flex items-center gap-2 pl-4 pr-2 py-1.5 rounded-lg text-left"
+                [class]="lesson.id === selectedLessonId() ? 'bg-[#FFECEC] text-dyas-red' : 'text-[#5B6472]'"
+              >
+                <span class="w-1.5 h-1.5 rounded-full flex-none" [class]="lesson.status === 'PUBLISHED' ? 'bg-dyas-green' : 'bg-dyas-muted'"></span>
+                <span class="flex-1 text-xs font-semibold truncate">{{ ci + 1 }}.{{ li + 1 }} {{ lesson.title }}</span>
+              </button>
+            }
+
+            @if (addingLessonToChapterId() === chapter.id) {
+              <div class="pl-4 pr-1 flex gap-1.5">
+                <input [ngModel]="newLessonTitle()" (ngModelChange)="newLessonTitle.set($event)" placeholder="Lesson title" class="flex-1 border border-dyas-border rounded-lg px-2 py-1 text-xs" />
+                <button type="button" (click)="addLesson(chapter.id)" class="text-dyas-blue"><app-icon name="check" [size]="14" /></button>
+                <button type="button" (click)="addingLessonToChapterId.set(null)" class="text-dyas-muted"><app-icon name="close" [size]="14" /></button>
+              </div>
+            } @else {
+              <button type="button" (click)="addingLessonToChapterId.set(chapter.id)" class="pl-4 self-start text-xs font-bold text-dyas-blue">+ Add lesson</button>
+            }
+          </div>
+        }
+      </div>
+
+      @if (showAddChapterForm()) {
+        <div class="flex gap-1.5">
+          <input [ngModel]="newChapterTitle()" (ngModelChange)="newChapterTitle.set($event)" placeholder="Chapter title" class="flex-1 border border-dyas-border rounded-lg px-2.5 py-1.5 text-xs" />
+          <button type="button" (click)="addChapter()" class="text-dyas-blue"><app-icon name="check" [size]="14" /></button>
+        </div>
+      } @else {
+        <button type="button" (click)="showAddChapterForm.set(true)" class="self-start text-xs font-bold text-dyas-blue">+ Add chapter</button>
+      }
+    </aside>
+
+    <!-- MIDDLE: lesson editor -->
+    <div class="flex-1 overflow-y-auto min-w-0">
+      @if (currentLesson(); as lesson) {
+        <div class="flex flex-col gap-6 p-6 lg:p-8 max-w-3xl">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs font-semibold text-dyas-muted">Chapter {{ currentChapterIndex() + 1 }}</span>
+            <app-icon name="chevronRight" [size]="12" class="text-dyas-muted" />
+            <span class="text-xs font-extrabold">Lesson {{ currentChapterIndex() + 1 }}.{{ currentLessonIndex() + 1 }} · {{ lesson.title }}</span>
+            <div class="ml-auto flex gap-2">
+              <button type="button" (click)="showPreview.set(true)" class="font-bold text-xs text-dyas-ink border border-dyas-border px-4 py-2 rounded-lg">Preview</button>
+              <button
+                type="button"
+                (click)="setLessonStatus(lesson, lesson.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED')"
+                class="font-extrabold text-xs text-white px-4 py-2 rounded-lg"
+                [class]="lesson.status === 'PUBLISHED' ? 'bg-dyas-muted' : 'bg-dyas-green'"
+              >
+                {{ lesson.status === 'PUBLISHED' ? 'Unpublish' : 'Publish' }}
+              </button>
+            </div>
+          </div>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="text-[11px] font-extrabold uppercase text-dyas-muted">Lesson title</span>
+            <input
+              [ngModel]="lesson.title"
+              (change)="saveLessonTitle(lesson, $any($event.target).value)"
+              class="font-black text-xl border-0 border-b border-dyas-border focus:outline-none focus:border-dyas-blue pb-2"
+            />
+          </label>
+
+          <div class="flex flex-col gap-1.5">
+            <span class="text-[11px] font-extrabold uppercase text-dyas-muted">Content · rich text</span>
+            <div class="border border-dyas-border rounded-t-xl px-3 py-2 flex items-center gap-1 bg-dyas-surface">
+              <button type="button" (click)="formatBold()" class="w-7 h-7 rounded-md font-black text-xs hover:bg-white">B</button>
+              <button type="button" (click)="formatItalic()" class="w-7 h-7 rounded-md italic text-xs hover:bg-white">I</button>
+              <button type="button" (click)="formatCode()" class="w-7 h-7 rounded-md hover:bg-white flex items-center justify-center"><app-icon name="code" [size]="14" /></button>
+              <button type="button" (click)="formatList()" class="w-7 h-7 rounded-md text-xs hover:bg-white">•</button>
+              <button type="button" (click)="formatLink()" class="w-7 h-7 rounded-md text-xs hover:bg-white">Link</button>
+            </div>
+            <textarea
+              #contentArea
+              [ngModel]="lesson.content"
+              (change)="saveLessonContent(lesson, $any($event.target).value)"
+              rows="6"
+              placeholder="A loop lets you repeat an action without rewriting it…"
+              class="border border-t-0 border-dyas-border rounded-b-xl px-3.5 py-3 text-sm resize-y"
+            ></textarea>
+          </div>
+
+          <!-- code example -->
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-extrabold uppercase text-dyas-muted">Code example · runnable</span>
+              @if (lesson.codeExamples?.[0]?.expectedOutput) {
+                <span class="text-[11px] font-bold text-dyas-green flex items-center gap-1">
+                  expected output set <app-icon name="check" [size]="11" />
+                </span>
+              }
+            </div>
+
+            @for (ex of lesson.codeExamples; track ex.id) {
+              <div class="bg-dyas-ink rounded-xl overflow-hidden flex flex-col">
+                <div class="flex items-center gap-2 px-3.5 py-2 border-b border-white/10">
+                  <span class="font-mono text-[11px] font-bold text-white/70">{{ ex.description || 'example' }}.{{ ex.language === 'python' ? 'py' : ex.language }}</span>
+                  <span class="text-[10px] font-bold text-dyas-yellow bg-white/10 px-2 py-0.5 rounded">{{ ex.language }}</span>
+                  <button type="button" (click)="deleteExample(ex.id)" class="ml-auto text-white/50 hover:text-dyas-red"><app-icon name="trash" [size]="13" /></button>
+                </div>
+                <textarea
+                  [ngModel]="ex.code"
+                  (change)="saveExampleCode(ex.id, $any($event.target).value)"
+                  rows="4"
+                  class="bg-dyas-ink text-white font-mono text-xs px-3.5 py-3 resize-y focus:outline-none"
+                ></textarea>
+                <input
+                  [ngModel]="ex.expectedOutput"
+                  (change)="saveExampleExpectedOutput(ex.id, $any($event.target).value)"
+                  placeholder="Expected output"
+                  class="bg-[#161b2b] text-white/70 font-mono text-xs px-3.5 py-2 focus:outline-none border-t border-white/10"
+                />
+              </div>
+            }
+
+            @if (showAddExampleForm()) {
+              <div class="border border-dyas-border rounded-xl p-3 flex flex-col gap-2">
+                <div class="flex gap-2">
+                  <input [ngModel]="newExampleDescription()" (ngModelChange)="newExampleDescription.set($event)" placeholder="Description" class="flex-1 border border-dyas-border rounded-lg px-2.5 py-1.5 text-xs" />
+                  <select [ngModel]="newExampleLanguage()" (ngModelChange)="newExampleLanguage.set($event)" class="border border-dyas-border rounded-lg px-2.5 py-1.5 text-xs">
+                    <option value="python">python</option>
+                    <option value="javascript">javascript</option>
+                    <option value="typescript">typescript</option>
+                    <option value="cpp">cpp</option>
+                    <option value="java">java</option>
+                  </select>
+                </div>
+                <textarea [ngModel]="newExampleCode()" (ngModelChange)="newExampleCode.set($event)" rows="3" placeholder="Code" class="border border-dyas-border rounded-lg px-2.5 py-1.5 text-xs font-mono"></textarea>
+                <input [ngModel]="newExampleExpectedOutput()" (ngModelChange)="newExampleExpectedOutput.set($event)" placeholder="Expected output" class="border border-dyas-border rounded-lg px-2.5 py-1.5 text-xs font-mono" />
+                <button type="button" (click)="addExample(lesson.id)" class="self-start text-xs font-bold text-dyas-blue">Add example</button>
+              </div>
+            } @else {
+              <button type="button" (click)="showAddExampleForm.set(true)" class="self-start text-xs font-bold text-dyas-blue">+ Add code example</button>
+            }
+          </div>
+
+          <!-- mini-activities -->
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-extrabold uppercase text-dyas-muted">Mini-activities ({{ lesson.activities?.length ?? 0 }})</span>
+              <button type="button" (click)="showAddActivityForm.set(!showAddActivityForm())" class="text-xs font-bold text-dyas-blue">+ Add activity</button>
+            </div>
+
+            @for (a of lesson.activities; track a.id) {
+              <div class="flex items-center gap-3 bg-white border border-dyas-border rounded-xl px-3.5 py-2.5">
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded" [class]="activityPillClasses(a.type)">{{ a.type === 'CODE_CHALLENGE' ? 'CODE' : a.type }}</span>
+                <span class="flex-1 text-sm font-medium truncate">{{ a.question }}</span>
+                <button type="button" (click)="deleteActivity(a.id)" class="text-dyas-muted hover:text-dyas-red"><app-icon name="trash" [size]="13" /></button>
+                <app-icon name="chevronRight" [size]="14" class="text-dyas-muted" />
+              </div>
+            }
+
+            @if (showAddActivityForm()) {
+              <div class="border border-dyas-border rounded-xl p-3 flex flex-col gap-2">
+                <input [ngModel]="newActivityQuestion()" (ngModelChange)="newActivityQuestion.set($event)" placeholder="Question" class="border border-dyas-border rounded-lg px-2.5 py-1.5 text-xs" />
+                <div class="flex gap-2 flex-wrap">
+                  <select [ngModel]="newActivityType()" (ngModelChange)="newActivityType.set($event)" class="border border-dyas-border rounded-lg px-2.5 py-1.5 text-xs">
+                    <option value="QUIZ">QUIZ</option>
+                    <option value="FILL_BLANK">FILL_BLANK</option>
+                    <option value="CODE_CHALLENGE">CODE_CHALLENGE</option>
+                    <option value="DEBUG">DEBUG</option>
+                  </select>
+                  <select [ngModel]="newActivityDifficulty()" (ngModelChange)="newActivityDifficulty.set($event)" class="border border-dyas-border rounded-lg px-2.5 py-1.5 text-xs">
+                    <option value="BEGINNER">BEGINNER</option>
+                    <option value="INTERMEDIATE">INTERMEDIATE</option>
+                    <option value="ADVANCED">ADVANCED</option>
+                  </select>
+                </div>
+                <input [ngModel]="newActivityOptions()" (ngModelChange)="newActivityOptions.set($event)" placeholder="Options (comma-separated, for QUIZ)" class="border border-dyas-border rounded-lg px-2.5 py-1.5 text-xs" />
+                <input [ngModel]="newActivityAnswer()" (ngModelChange)="newActivityAnswer.set($event)" placeholder="Correct answer" class="border border-dyas-border rounded-lg px-2.5 py-1.5 text-xs" />
+                <button type="button" (click)="addActivity(lesson.id)" class="self-start text-xs font-bold text-dyas-blue">Add activity</button>
+              </div>
+            }
+          </div>
+        </div>
+      } @else {
+        <div class="p-10 text-center flex flex-col items-center gap-3">
+          <app-icon name="book" [size]="28" class="text-dyas-muted" />
+          <p class="m-0 text-sm text-dyas-muted">Select or create a lesson to start editing.</p>
+        </div>
+      }
+    </div>
+
+    <!-- RIGHT: lesson settings -->
+    @if (currentLesson(); as lesson) {
+      <aside class="lg:w-72 flex-none bg-white border-t lg:border-t-0 lg:border-l border-dyas-border overflow-y-auto p-5 flex flex-col gap-5">
+        <span class="font-extrabold text-xs uppercase text-dyas-muted">Lesson settings</span>
+
+        <label class="flex flex-col gap-1.5">
+          <span class="text-[11px] font-semibold text-dyas-muted">Status</span>
+          <select
+            [ngModel]="lesson.status"
+            (ngModelChange)="setLessonStatus(lesson, $event)"
+            class="text-xs font-extrabold px-3 py-2 rounded-lg border-0"
+            [class]="lesson.status === 'PUBLISHED' ? 'text-dyas-green bg-[#E4F7EC]' : 'text-[#B8860B] bg-[#FFF6D6]'"
+          >
+            <option value="DRAFT">Draft</option>
+            <option value="PUBLISHED">Published</option>
+          </select>
+        </label>
+
+        <label class="flex flex-col gap-1.5">
+          <span class="text-[11px] font-semibold text-dyas-muted">Order</span>
+          <input
+            type="number"
+            [ngModel]="lesson.order"
+            (change)="saveLessonOrder(lesson, +$any($event.target).value)"
+            class="border border-dyas-border rounded-lg px-3 py-2 text-sm w-20"
+          />
+        </label>
+
+        <label class="flex flex-col gap-1.5">
+          <span class="text-[11px] font-semibold text-dyas-muted">Learning objectives</span>
+          <textarea
+            [ngModel]="lesson.objectives.join('\n')"
+            (change)="saveLessonObjectives(lesson, $any($event.target).value)"
+            rows="4"
+            placeholder="One objective per line"
+            class="border border-dyas-border rounded-lg px-3 py-2 text-xs resize-y"
+          ></textarea>
+        </label>
+
+        @if ((t.classCount ?? 0) > 0) {
+          <div class="bg-dyas-surface rounded-xl p-3.5 flex items-start gap-2.5">
+            <app-icon name="class" [size]="15" class="text-dyas-muted flex-none mt-0.5" />
+            <p class="m-0 text-xs text-dyas-muted leading-relaxed">
+              Reusable — used by {{ t.classCount }} class{{ t.classCount === 1 ? '' : 'es' }}. Editing updates all of them.
+            </p>
+          </div>
+        }
+      </aside>
+    }
+  </div>
+
+  @if (showPreview()) {
+    <div class="fixed inset-0 bg-black/40 flex items-center justify-center p-6 z-50" (click)="showPreview.set(false)">
+      <div class="bg-white rounded-2xl w-full max-w-lg max-h-[85vh] overflow-auto p-6 flex flex-col gap-4" (click)="$event.stopPropagation()">
+        <div class="flex items-center justify-between">
+          <h2 class="m-0 font-black text-xl">{{ currentLesson()?.title }}</h2>
+          <button type="button" (click)="showPreview.set(false)" class="text-dyas-muted"><app-icon name="close" [size]="18" /></button>
+        </div>
+        @if (currentLesson(); as lesson) {
+          @if (lesson.objectives.length > 0) {
+            <ul class="m-0 pl-5 text-xs text-dyas-muted flex flex-col gap-1">
+              @for (o of lesson.objectives; track o) {
+                <li>{{ o }}</li>
+              }
+            </ul>
+          }
+        }
+        <div
+          class="text-sm leading-relaxed [&_ul]:pl-5 [&_ul]:flex [&_ul]:flex-col [&_ul]:gap-1 [&_p]:m-0 [&_code]:bg-[#EDF1FF] [&_code]:text-dyas-blue [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded flex flex-col gap-2.5"
+          [innerHTML]="previewHtml()"
+        ></div>
+      </div>
+    </div>
+  }
+
+  @if (editingAssessmentChapterId()) {
+    <div class="fixed inset-0 bg-black/40 flex items-center justify-center p-6 z-50" (click)="closeAssessmentEditor()">
+      <div class="bg-white rounded-2xl w-full max-w-2xl max-h-[85vh] overflow-auto p-6 flex flex-col gap-4" (click)="$event.stopPropagation()">
+        <h2 class="m-0 font-extrabold text-lg">Chapter assessment</h2>
+        <input [ngModel]="assessmentTitle()" (ngModelChange)="assessmentTitle.set($event)" placeholder="Title" class="border border-dyas-border rounded-xl px-4 py-2.5 text-sm" />
+        <label class="flex items-center gap-2 text-sm font-semibold">
+          Passing score
+          <input type="number" [ngModel]="assessmentPassingScore()" (ngModelChange)="assessmentPassingScore.set($event)" class="w-20 border border-dyas-border rounded-lg px-2.5 py-1.5" />
+          %
+        </label>
+
+        @for (q of assessmentQuestions(); track $index; let i = $index) {
+          <div class="border border-dyas-border rounded-xl p-4 flex flex-col gap-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-dyas-muted">Question {{ i + 1 }}</span>
+              <button type="button" (click)="removeQuestion(i)" class="text-dyas-red"><app-icon name="trash" [size]="14" /></button>
+            </div>
+            <input [ngModel]="q.prompt" (ngModelChange)="updateQuestion(i, { prompt: $event })" placeholder="Prompt" class="border border-dyas-border rounded-lg px-3 py-2 text-sm" />
+            <div class="flex gap-2">
+              <select [ngModel]="q.kind" (ngModelChange)="updateQuestion(i, { kind: $event })" class="border border-dyas-border rounded-lg px-2.5 py-1.5 text-xs">
+                <option value="MCQ">MCQ</option>
+                <option value="CODE">CODE</option>
+                <option value="SHORT_ANSWER">SHORT_ANSWER</option>
+              </select>
+              <input
+                type="number"
+                [ngModel]="q.points"
+                (ngModelChange)="updateQuestion(i, { points: $event })"
+                class="w-20 border border-dyas-border rounded-lg px-2.5 py-1.5 text-xs"
+                placeholder="Points"
+              />
+            </div>
+            @if (q.kind === 'MCQ') {
+              <input
+                [ngModel]="q.options.join(', ')"
+                (ngModelChange)="updateQuestion(i, { options: $event.split(',').map(o => o.trim()).filter(o => o.length > 0) })"
+                placeholder="Options (comma-separated)"
+                class="border border-dyas-border rounded-lg px-3 py-2 text-xs"
+              />
+            }
+            @if (q.kind !== 'SHORT_ANSWER') {
+              <input
+                [ngModel]="q.answer ?? ''"
+                (ngModelChange)="updateQuestion(i, { answer: $event })"
+                placeholder="Correct answer (auto-graded)"
+                class="border border-dyas-border rounded-lg px-3 py-2 text-xs"
+              />
+            } @else {
+              <span class="text-xs text-dyas-muted">Short-answer questions are graded manually by the teacher.</span>
+            }
+          </div>
+        }
+
+        <button type="button" (click)="addQuestion()" class="self-start text-sm font-bold text-dyas-blue">+ Add question</button>
+
+        <div class="flex gap-2 mt-2">
+          <button type="button" (click)="saveAssessment()" class="font-extrabold text-sm text-white bg-dyas-red px-5 py-3 rounded-xl">Save assessment</button>
+          <button type="button" (click)="closeAssessmentEditor()" class="font-bold text-sm text-dyas-muted px-3">Cancel</button>
+        </div>
+      </div>
+    </div>
+  }
+} @else if (topic.isLoading()) {
+  <p class="p-6 text-sm text-dyas-muted">Loading topic…</p>
+}

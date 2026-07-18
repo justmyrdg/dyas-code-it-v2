@@ -1,0 +1,80 @@
+<div class="p-6 lg:p-8 flex flex-col gap-6 max-w-5xl">
+  @if (classRoom.value(); as cls) {
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="m-0 font-black text-2xl tracking-tight">{{ cls.name }}</h1>
+        <p class="m-0 mt-1 text-sm font-medium text-dyas-muted">{{ cls.teacher?.name }} · code {{ cls.code }}</p>
+      </div>
+    </div>
+
+    <div class="flex gap-2 bg-white border border-dyas-border rounded-xl p-1 w-fit">
+      <button type="button" (click)="setTab('lessons')" class="text-sm font-bold px-4 py-2 rounded-lg" [class]="tab() === 'lessons' ? 'bg-dyas-ink text-white' : 'text-dyas-muted'">
+        Lessons
+      </button>
+      <button type="button" (click)="setTab('announcements')" class="text-sm font-bold px-4 py-2 rounded-lg" [class]="tab() === 'announcements' ? 'bg-dyas-ink text-white' : 'text-dyas-muted'">
+        Announcements
+      </button>
+    </div>
+
+    @if (tab() === 'lessons') {
+      @if (topic.isLoading()) {
+        <p class="text-sm text-dyas-muted">Loading curriculum…</p>
+      } @else if (topic.value(); as t) {
+        <div class="flex flex-col gap-4">
+          @for (chapter of t.chapters; track chapter.id) {
+            <div class="bg-white border border-dyas-border rounded-2xl overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-dyas-border font-extrabold text-sm">{{ chapter.title }}</div>
+              <div class="flex flex-col">
+                @for (lesson of chapter.lessons; track lesson.id) {
+                  <a
+                    [routerLink]="['/student/classes', classId(), 'lessons', lesson.id]"
+                    class="flex items-center gap-3 px-5 py-3.5 border-b border-dyas-border last:border-b-0 text-sm font-semibold"
+                  >
+                    <span
+                      class="w-6 h-6 rounded-full flex items-center justify-center flex-none"
+                      [class]="completedLessonIds().has(lesson.id) ? 'bg-[#E4F7EC] text-dyas-green' : 'bg-dyas-surface text-dyas-muted'"
+                    >
+                      <app-icon name="check" [size]="13" />
+                    </span>
+                    {{ lesson.title }}
+                  </a>
+                }
+              </div>
+              @if (chapter.assessment) {
+                <a
+                  [routerLink]="['/student/classes', classId(), 'assessments', chapter.assessment.id]"
+                  class="flex items-center gap-3 px-5 py-3.5 border-t border-dyas-border text-sm font-bold text-dyas-blue bg-[#F7F8FB]"
+                >
+                  <app-icon name="trophy" [size]="16" />
+                  {{ chapter.assessment.title }}
+                </a>
+              }
+            </div>
+          }
+        </div>
+      }
+    } @else {
+      @if (announcements.isLoading()) {
+        <p class="text-sm text-dyas-muted">Loading announcements…</p>
+      } @else if (announcements.value(); as list) {
+        @if (list.length === 0) {
+          <p class="text-sm text-dyas-muted">No announcements yet.</p>
+        } @else {
+          <div class="flex flex-col gap-3">
+            @for (a of list; track a.id) {
+              <div class="bg-white border border-dyas-border rounded-2xl p-5 flex flex-col gap-1.5">
+                <div class="flex items-center gap-2">
+                  <app-icon name="megaphone" [size]="15" />
+                  <span class="font-extrabold text-sm">{{ a.title }}</span>
+                </div>
+                <p class="m-0 text-sm text-dyas-muted whitespace-pre-line">{{ a.body }}</p>
+              </div>
+            }
+          </div>
+        }
+      }
+    }
+  } @else if (classRoom.isLoading()) {
+    <p class="text-sm text-dyas-muted">Loading class…</p>
+  }
+</div>
