@@ -1,4 +1,4 @@
-<div class="p-6 lg:p-8 flex flex-col gap-6 max-w-5xl">
+<div class="p-6 lg:p-8 flex flex-col gap-6">
   <h1 class="m-0 font-black text-2xl tracking-tight">Certificates</h1>
 
   @if (certificates.isLoading()) {
@@ -12,7 +12,7 @@
     } @else {
       <div class="grid sm:grid-cols-2 gap-5">
         @for (cert of list; track cert.id) {
-          <div class="bg-dyas-ink rounded-2xl p-6 flex items-center gap-5 relative overflow-hidden">
+          <a [routerLink]="['/student/certificates', cert.id]" class="bg-dyas-ink rounded-2xl p-6 flex items-center gap-5 relative overflow-hidden">
             <div class="flex-1 flex flex-col gap-2">
               <span class="font-mono text-[10px] font-bold tracking-wide text-dyas-yellow uppercase">Certificate of completion</span>
               <span class="font-black text-lg text-white leading-tight">{{ cert.topic?.name }}</span>
@@ -20,11 +20,17 @@
               <span class="text-xs text-[#8a92a0]">Issued {{ cert.issuedAt | date: 'mediumDate' }}</span>
               <span class="font-mono text-[11px] font-bold text-white mt-1">{{ cert.code }}</span>
             </div>
-            <div class="flex-none w-16 h-16 rounded-xl bg-white text-dyas-ink flex items-center justify-center">
-              <app-icon name="qr" [size]="40" [strokeWidth]="1.4" />
+            <div class="flex-none w-16 h-16 rounded-xl bg-white p-1.5">
+              @if (cert.qrDataUrl) {
+                <img [src]="cert.qrDataUrl" alt="Verification QR code" class="w-full h-full" />
+              } @else {
+                <div class="w-full h-full flex items-center justify-center text-dyas-ink">
+                  <app-icon name="qr" [size]="40" [strokeWidth]="1.4" />
+                </div>
+              }
             </div>
             <div class="pointer-events-none absolute -right-8 -bottom-8 w-32 h-32 rounded-full opacity-30" style="background: radial-gradient(circle, #E4000F 0%, transparent 70%)"></div>
-          </div>
+          </a>
         }
       </div>
     }

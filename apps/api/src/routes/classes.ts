@@ -86,6 +86,101 @@ classesRouter.get('/:id/roster', requireAuth, requireRole('TEACHER'), async (req
   );
 });
 
+/** Classmates for enrolled students — names/avatars only, no emails. */
+classesRouter.get('/:id/classmates', requireAuth, async (req, res) => {
+  const classId = String(req.params.id);
+  const classRoom = await prisma.classRoom.findUnique({ where: { id: classId } });
+  if (!classRoom) return res.status(404).json({ error: 'Class not found' });
+
+  const isTeacher = classRoom.teacherId === req.user!.id;
+  if (!isTeacher) {
+    const enrolled = await prisma.enrollment.findUnique({
+      where: { studentId_classId: { studentId: req.user!.id, classId } },
+    });
+    if (!enrolled) return res.status(403).json({ error: 'Forbidden' });
+  }
+
+  const enrollments = await prisma.enrollment.findMany({
+    where: { classId },
+    include: { student: { select: { id: true, name: true, avatarUrl: true } } },
+    orderBy: { enrolledAt: 'asc' },
+  });
+  res.json(enrollments.map((e) => ({ id: e.student.id, name: e.student.name, avatarUrl: e.student.avatarUrl })));
+});
+
+classesRouter.get('/:id/analytics', requireAuth, requireRole('TEACHER'), async (req, res) => {
+  const classId = String(req.params.id);
+  const classRoom = await prisma.classRoom.findUnique({ where: { id: classId } });
+  if (!classRoom || classRoom.teacherId !== req.user!.id) return res.status(403).json({ error: 'Forbidden' });
+
+  const [lessons, studentCount] = await Promise.all([
+    prisma.lesson.findMany({
+      where: { chapter: { topicId: classRoom.topicId } },
+      orderBy: [{ chapter: { order: 'asc' } }, { order: 'asc' }],
+      include: { chapter: true },
+    }),
+    prisma.enrollment.count({ where: { classId } }),
+  ]);
+
+  const perLesson = await Promise.all(
+    lessons.map(async (l) => {
+      const completedCount = await prisma.lessonProgress.count({ where: { classId, lessonId: l.id, completed: true } });
+      return {
+        lessonId: l.id,
+        title: l.title,
+        chapterTitle: l.chapter.title,
+        completedCount,
+        completionPct: studentCount ? Math.round((completedCount / studentCount) * 100) : 0,
+      };
+    }),
+  );
+
+  const activitySubs = await prisma.activitySubmission.groupBy({
+    by: ['correct'],
+    where: { classId },
+    _count: { _all: true },
+  });
+  const activityCorrect = activitySubs.find((a) => a.correct)?._count._all ?? 0;
+  const activityTotal = activitySubs.reduce((n, a) => n + a._count._all, 0);
+
+  const assessmentSubs = await prisma.assessmentSubmission.findMany({
+    where: { classId, status: { in: ['PASSED', 'FAILED'] } },
+    select: { status: true, score: true },
+  });
+  const assessmentPassed = assessmentSubs.filter((s) => s.status === 'PASSED').length;
+  const avgAssessmentScore = assessmentSubs.length
+    ? Math.round(assessmentSubs.reduce((n, s) => n + (s.score ?? 0), 0) / assessmentSubs.length)
+    : null;
+
+  const since = new Date();
+  since.setDate(since.getDate() - 13);
+  const recentActivity = await prisma.lessonProgress.findMany({
+    where: { classId, lastAccessedAt: { gte: since } },
+    select: { lastAccessedAt: true, studentId: true },
+  });
+  const byDay = new Map<string, Set<string>>();
+  for (let i = 0; i < 14; i++) {
+    const d = new Date(since);
+    d.setDate(d.getDate() + i);
+    byDay.set(d.toISOString().slice(0, 10), new Set());
+  }
+  for (const p of recentActivity) {
+    const key = p.lastAccessedAt.toISOString().slice(0, 10);
+    byDay.get(key)?.add(p.studentId);
+  }
+  const engagement = [...byDay.entries()].map(([date, students]) => ({ date, activeStudents: students.size }));
+
+  res.json({
+    studentCount,
+    perLesson,
+    activitySuccessRate: activityTotal ? Math.round((activityCorrect / activityTotal) * 100) : null,
+    activityTotal,
+    assessmentPassRate: assessmentSubs.length ? Math.round((assessmentPassed / assessmentSubs.length) * 100) : null,
+    avgAssessmentScore,
+    engagement,
+  });
+});
+
 classesRouter.patch('/:id', requireAuth, requireRole('TEACHER'), async (req, res) => {
   const classRoom = await prisma.classRoom.findUnique({ where: { id: String(req.params.id) } });
   if (!classRoom || classRoom.teacherId !== req.user!.id) return res.status(403).json({ error: 'Forbidden' });

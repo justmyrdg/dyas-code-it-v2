@@ -1,28 +1,49 @@
-<div class="bg-white border border-dyas-border rounded-2xl overflow-hidden flex flex-col">
-  <div class="px-4 py-3 border-b border-dyas-border flex items-center justify-between">
-    <span class="text-sm font-semibold">{{ example().description }}</span>
-    <span class="font-mono text-[10px] font-bold text-dyas-muted uppercase">{{ example().language }}</span>
-  </div>
-  <div class="h-56">
-    <app-monaco-editor [code]="code()" [language]="example().language" (codeChange)="code.set($event)" />
-  </div>
-  <div class="px-4 py-3 border-t border-dyas-border flex items-center gap-2 bg-dyas-surface">
-    <button type="button" [disabled]="running()" (click)="run()" class="font-extrabold text-xs text-white bg-dyas-ink px-4 py-2 rounded-lg disabled:opacity-50">
-      {{ running() ? 'Running…' : 'Run ▶' }}
-    </button>
-    <button type="button" (click)="reset()" class="font-bold text-xs text-dyas-muted px-2">Reset</button>
-  </div>
-  @if (result(); as r) {
-    <div class="px-4 py-3 border-t border-dyas-border bg-dyas-ink font-mono text-xs leading-relaxed whitespace-pre-wrap">
-      @if (r.stdout) {
-        <div class="text-[#c3e88d]">{{ r.stdout }}</div>
-      }
-      @if (r.stderr) {
-        <div class="text-dyas-red">{{ r.stderr }}</div>
-      }
-      @if (!r.stdout && !r.stderr) {
-        <div class="text-[#8a92a0]">(no output)</div>
-      }
+<div class="flex flex-col gap-4">
+  <div class="rounded-2xl overflow-hidden flex flex-col shadow-sm">
+    <!-- blue Code Runner header -->
+    <div class="px-4 py-3 bg-dyas-blue flex items-center gap-3">
+      <span class="font-extrabold text-[13px] text-white">Code Runner</span>
+      <span class="font-mono text-[11px] font-semibold text-[#c9d6ff]">{{ filename() }}</span>
+      <div class="ml-auto flex items-center gap-2">
+        <button type="button" (click)="reset()" class="font-bold text-[11px] text-[#c9d6ff] px-2">Reset</button>
+        <button
+          type="button"
+          [disabled]="running()"
+          (click)="run()"
+          class="font-extrabold text-[11px] tracking-wide text-dyas-blue bg-white px-4 py-1.5 rounded-lg disabled:opacity-60"
+        >
+          {{ running() ? 'RUNNING…' : 'RUN ▶' }}
+        </button>
+      </div>
     </div>
-  }
+
+    <!-- dark editor -->
+    <div class="h-56 bg-dyas-ink">
+      <app-monaco-editor [code]="code()" [language]="example().language" (codeChange)="code.set($event)" />
+    </div>
+
+    <!-- output -->
+    @if (result(); as r) {
+      <div class="px-4 py-3 border-t border-[#1f2536] bg-dyas-ink font-mono text-xs leading-relaxed whitespace-pre-wrap">
+        <div class="text-dyas-green font-bold mb-1">▸ output</div>
+        @if (r.stdout) {
+          <div class="text-[#c3e88d]">{{ r.stdout }}</div>
+        }
+        @if (r.stderr) {
+          <div class="text-dyas-red">{{ r.stderr }}</div>
+        }
+        @if (!r.stdout && !r.stderr) {
+          <div class="text-[#8a92a0]">(no output)</div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Try it callout -->
+  <div class="bg-[#FFFBEA] border border-dyas-yellow/50 rounded-2xl px-5 py-4 flex flex-col gap-1">
+    <span class="font-extrabold text-[13px] text-[#8a6d00]">⚡ Try it</span>
+    <p class="m-0 text-sm text-[#3a414e]">
+      {{ example().description || 'Change the code above, then hit Run — the editor is yours to experiment in.' }}
+    </p>
+  </div>
 </div>

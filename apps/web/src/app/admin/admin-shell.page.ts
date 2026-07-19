@@ -22,6 +22,7 @@ export class AdminShellPage {
   readonly nav: NavItem[] = [
     { path: '/admin/dashboard', label: 'Dashboard', icon: 'home' },
     { path: '/admin/topics', label: 'Curriculum', icon: 'book' },
+    { path: '/admin/challenges', label: 'Challenges', icon: 'trophy' },
     { path: '/admin/teachers', label: 'Teachers', icon: 'teacher' },
     { path: '/admin/students', label: 'Students', icon: 'student' },
     { path: '/admin/certificates', label: 'Certificates', icon: 'certificate' },

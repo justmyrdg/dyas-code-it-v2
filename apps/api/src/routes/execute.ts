@@ -27,11 +27,10 @@ interface WandboxResponse {
   program_error?: string;
 }
 
-executeRouter.post('/', requireAuth, async (req, res) => {
-  const { language, code, stdin } = req.body as ExecuteCodeRequest;
-  if (!language || code == null) return res.status(400).json({ error: 'language and code are required' });
+/** Shared by the /execute route and server-side callers (e.g. activity test-case grading in learning.ts). */
+export async function runCode(language: string, code: string, stdin = ''): Promise<ExecuteCodeResponse> {
   const compiler = WANDBOX_COMPILERS[language];
-  if (!compiler) return res.status(400).json({ error: `Unsupported language: ${language}` });
+  if (!compiler) throw new Error(`Unsupported language: ${language}`);
 
   // Wandbox always compiles the submitted code as a single file named "prog.<ext>", so a `public`
   // top-level class named Main (our platform's required Java entry point) fails to compile with
@@ -47,7 +46,7 @@ executeRouter.post('/', requireAuth, async (req, res) => {
     const wandboxRes = await fetch(WANDBOX_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ compiler, code: submittedCode, stdin: stdin ?? '' }),
+      body: JSON.stringify({ compiler, code: submittedCode, stdin }),
       signal: controller.signal,
     });
     if (!wandboxRes.ok) {
@@ -57,17 +56,26 @@ executeRouter.post('/', requireAuth, async (req, res) => {
     const data = (await wandboxRes.json()) as WandboxResponse;
     const exitCode = data.status ? Number.parseInt(data.status, 10) : data.signal ? 1 : 0;
     const stderr = [data.compiler_error, data.program_error].filter(Boolean).join('\n');
-    const body: ExecuteCodeResponse = {
+    return {
       stdout: data.program_output ?? '',
       stderr,
       exitCode: Number.isNaN(exitCode) ? 1 : exitCode,
       runtimeMs: Date.now() - started,
     };
-    res.json(body);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+executeRouter.post('/', requireAuth, async (req, res) => {
+  const { language, code, stdin } = req.body as ExecuteCodeRequest;
+  if (!language || code == null) return res.status(400).json({ error: 'language and code are required' });
+  if (!WANDBOX_COMPILERS[language]) return res.status(400).json({ error: `Unsupported language: ${language}` });
+
+  try {
+    res.json(await runCode(language, code, stdin ?? ''));
   } catch (err) {
     console.error('Code execution failed', err);
     res.status(502).json({ error: 'Code execution service is unavailable. Please try again.' });
-  } finally {
-    clearTimeout(timeout);
   }
 });

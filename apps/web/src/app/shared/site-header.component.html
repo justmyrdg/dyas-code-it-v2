@@ -1,0 +1,65 @@
+<header
+  class="fixed top-0 left-0 right-0 z-30 bg-white min-h-19 flex px-5 sm:px-8 lg:px-16 py-4 border-b border-dyas-border"
+>
+  <div class="w-full max-w-7xl mx-auto flex flex-wrap items-center gap-6 lg:gap-10">
+    <a routerLink="/" (click)="closeMenu()" class="font-black text-xl tracking-tight">
+      <span class="text-dyas-red">Dyas</span><span class="text-dyas-blue">Code</span
+      ><span class="text-dyas-ink">IT</span>
+    </a>
+    <nav class="hidden md:flex flex-wrap gap-6 text-sm font-semibold text-[#3a414e]">
+      <a href="/#features">Features</a>
+      <a href="/#how-it-works">How it works</a>
+      <a href="/#pricing">Pricing</a>
+    </nav>
+    <div class="hidden md:flex gap-3 ml-auto">
+      <a
+        routerLink="/signin"
+        class="text-sm font-bold text-dyas-ink border border-[#e4e7ec] rounded-lg px-5 py-2.5 whitespace-nowrap"
+        >Sign in</a
+      >
+      <a
+        routerLink="/signin"
+        class="text-sm font-bold text-white bg-dyas-red rounded-lg px-5 py-2.5 whitespace-nowrap"
+        >Get started</a
+      >
+    </div>
+
+    <!-- mobile menu toggle -->
+    <button
+      type="button"
+      (click)="toggleMenu()"
+      class="md:hidden ml-auto w-10 h-10 flex-none flex items-center justify-center rounded-lg border border-[#e4e7ec] text-dyas-ink"
+      [attr.aria-expanded]="menuOpen()"
+      aria-label="Toggle menu"
+    >
+      <app-icon [name]="menuOpen() ? 'close' : 'menu'" [size]="20" />
+    </button>
+  </div>
+
+  <!-- mobile dropdown panel -->
+  @if (menuOpen()) {
+    <div
+      class="md:hidden absolute top-full left-0 right-0 bg-white border-b border-dyas-border shadow-lg flex flex-col p-5 gap-1"
+    >
+      <a href="/#features" (click)="closeMenu()" class="text-sm font-semibold text-[#3a414e] py-2.5">Features</a>
+      <a href="/#how-it-works" (click)="closeMenu()" class="text-sm font-semibold text-[#3a414e] py-2.5"
+        >How it works</a
+      >
+      <a href="/#pricing" (click)="closeMenu()" class="text-sm font-semibold text-[#3a414e] py-2.5">Pricing</a>
+      <div class="flex flex-col gap-2.5 mt-2">
+        <a
+          routerLink="/signin"
+          (click)="closeMenu()"
+          class="text-sm font-bold text-dyas-ink border border-[#e4e7ec] rounded-lg px-5 py-3 text-center"
+          >Sign in</a
+        >
+        <a
+          routerLink="/signin"
+          (click)="closeMenu()"
+          class="text-sm font-bold text-white bg-dyas-red rounded-lg px-5 py-3 text-center"
+          >Get started</a
+        >
+      </div>
+    </div>
+  }
+</header>

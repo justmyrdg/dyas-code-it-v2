@@ -1,4 +1,4 @@
-<div class="p-6 lg:p-8 flex flex-col gap-6 max-w-6xl">
+<div class="p-6 lg:p-8 flex flex-col gap-6">
   <div class="flex items-center justify-between">
     <h1 class="m-0 font-black text-2xl tracking-tight">My classes</h1>
     <button type="button" (click)="openJoin()" class="font-extrabold text-sm text-white bg-dyas-red px-5 py-3 rounded-xl">
@@ -18,7 +18,7 @@
     } @else {
       <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
         @for (e of list; track e.id) {
-          <a [routerLink]="['/student/classes', e.classId]" class="bg-white border border-dyas-border rounded-2xl overflow-hidden flex flex-col">
+          <button type="button" (click)="openClass(e.classId)" class="text-left bg-white border border-dyas-border rounded-2xl overflow-hidden flex flex-col cursor-pointer">
             <div class="h-2 bg-dyas-blue"></div>
             <div class="p-4.5 flex flex-col gap-3">
               <div class="flex items-center justify-between gap-2">
@@ -33,7 +33,7 @@
                 {{ e.status }}
               </span>
             </div>
-          </a>
+          </button>
         }
       </div>
     }

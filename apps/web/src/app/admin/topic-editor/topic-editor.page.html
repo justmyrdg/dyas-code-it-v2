@@ -26,27 +26,35 @@
               </button>
             </div>
 
-            @for (lesson of chapter.lessons; track lesson.id; let li = $index) {
-              <button
-                type="button"
-                (click)="selectLesson(chapter.id, lesson.id)"
-                class="flex items-center gap-2 pl-4 pr-2 py-1.5 rounded-lg text-left"
-                [class]="lesson.id === selectedLessonId() ? 'bg-[#FFECEC] text-dyas-red' : 'text-[#5B6472]'"
+            @for (item of itemsFor(chapter); track item.id; let ii = $index) {
+              <div
+                class="group flex items-center gap-1.5 pl-4 pr-2 py-1.5 rounded-lg"
+                [class]="item.id === selectedItemId() ? 'bg-[#FFECEC] text-dyas-red' : 'text-[#5B6472]'"
               >
-                <span class="w-1.5 h-1.5 rounded-full flex-none" [class]="lesson.status === 'PUBLISHED' ? 'bg-dyas-green' : 'bg-dyas-muted'"></span>
-                <span class="flex-1 text-xs font-semibold truncate">{{ ci + 1 }}.{{ li + 1 }} {{ lesson.title }}</span>
-              </button>
+                <button type="button" (click)="selectItem(chapter.id, item.id, item.kind)" class="flex-1 flex items-center gap-2 min-w-0 text-left">
+                  @if (item.kind === 'lesson') {
+                    <span class="w-1.5 h-1.5 rounded-full flex-none" [class]="item.lesson!.status === 'PUBLISHED' ? 'bg-dyas-green' : 'bg-dyas-muted'"></span>
+                    <span class="flex-1 text-xs font-semibold truncate">{{ ci + 1 }}.{{ ii + 1 }} {{ item.lesson!.title }}</span>
+                  } @else {
+                    <app-icon name="bolt" [size]="12" class="flex-none text-dyas-yellow" />
+                    <span class="flex-1 text-xs font-semibold truncate">{{ ci + 1 }}.{{ ii + 1 }} {{ item.activity!.question || 'Untitled activity' }}</span>
+                  }
+                </button>
+                <div class="flex-none hidden group-hover:flex items-center gap-0.5">
+                  <button type="button" (click)="moveItem(chapter, item, 'up')" [disabled]="ii === 0" class="text-dyas-muted hover:text-dyas-ink disabled:opacity-30">
+                    <app-icon name="arrowUp" [size]="11" />
+                  </button>
+                  <button type="button" (click)="moveItem(chapter, item, 'down')" [disabled]="ii === itemsFor(chapter).length - 1" class="text-dyas-muted hover:text-dyas-ink disabled:opacity-30">
+                    <app-icon name="arrowDown" [size]="11" />
+                  </button>
+                </div>
+              </div>
             }
 
-            @if (addingLessonToChapterId() === chapter.id) {
-              <div class="pl-4 pr-1 flex gap-1.5">
-                <input [ngModel]="newLessonTitle()" (ngModelChange)="newLessonTitle.set($event)" placeholder="Lesson title" class="flex-1 border border-dyas-border rounded-lg px-2 py-1 text-xs" />
-                <button type="button" (click)="addLesson(chapter.id)" class="text-dyas-blue"><app-icon name="check" [size]="14" /></button>
-                <button type="button" (click)="addingLessonToChapterId.set(null)" class="text-dyas-muted"><app-icon name="close" [size]="14" /></button>
-              </div>
-            } @else {
-              <button type="button" (click)="addingLessonToChapterId.set(chapter.id)" class="pl-4 self-start text-xs font-bold text-dyas-blue">+ Add lesson</button>
-            }
+            <div class="pl-4 flex gap-3">
+              <button type="button" (click)="addLesson(chapter.id)" class="self-start text-xs font-bold text-dyas-blue">+ Lesson</button>
+              <button type="button" (click)="addActivity(chapter.id)" class="self-start text-xs font-bold text-dyas-yellow">+ Mini-activity</button>
+            </div>
           </div>
         }
       </div>
@@ -61,14 +69,14 @@
       }
     </aside>
 
-    <!-- MIDDLE: lesson editor -->
+    <!-- MIDDLE: editor -->
     <div class="flex-1 overflow-y-auto min-w-0">
       @if (currentLesson(); as lesson) {
-        <div class="flex flex-col gap-6 p-6 lg:p-8 max-w-3xl">
+        <div class="flex flex-col gap-6 p-6 lg:p-8">
           <div class="flex items-center gap-2 flex-wrap">
             <span class="text-xs font-semibold text-dyas-muted">Chapter {{ currentChapterIndex() + 1 }}</span>
             <app-icon name="chevronRight" [size]="12" class="text-dyas-muted" />
-            <span class="text-xs font-extrabold">Lesson {{ currentChapterIndex() + 1 }}.{{ currentLessonIndex() + 1 }} · {{ lesson.title }}</span>
+            <span class="text-xs font-extrabold">Lesson {{ currentChapterIndex() + 1 }}.{{ currentItemIndex() + 1 }} · {{ lesson.title }}</span>
             <div class="ml-auto flex gap-2">
               <button type="button" (click)="showPreview.set(true)" class="font-bold text-xs text-dyas-ink border border-dyas-border px-4 py-2 rounded-lg">Preview</button>
               <button
@@ -128,18 +136,38 @@
                   <span class="text-[10px] font-bold text-dyas-yellow bg-white/10 px-2 py-0.5 rounded">{{ ex.language }}</span>
                   <button type="button" (click)="deleteExample(ex.id)" class="ml-auto text-white/50 hover:text-dyas-red"><app-icon name="trash" [size]="13" /></button>
                 </div>
-                <textarea
-                  [ngModel]="ex.code"
-                  (change)="saveExampleCode(ex.id, $any($event.target).value)"
-                  rows="4"
-                  class="bg-dyas-ink text-white font-mono text-xs px-3.5 py-3 resize-y focus:outline-none"
-                ></textarea>
-                <input
-                  [ngModel]="ex.expectedOutput"
-                  (change)="saveExampleExpectedOutput(ex.id, $any($event.target).value)"
-                  placeholder="Expected output"
-                  class="bg-[#161b2b] text-white/70 font-mono text-xs px-3.5 py-2 focus:outline-none border-t border-white/10"
-                />
+                <div class="h-40">
+                  <app-monaco-editor
+                    [code]="exampleCode(ex)"
+                    [language]="ex.language"
+                    (codeChange)="onExampleCodeChange(ex, $event)"
+                  />
+                </div>
+                <div class="flex items-center gap-3 px-3.5 py-2 border-t border-white/10">
+                  <button
+                    type="button"
+                    [disabled]="exampleRunning()[ex.id]"
+                    (click)="runExample(ex)"
+                    class="flex items-center gap-1.5 font-extrabold text-[11px] tracking-wide text-dyas-ink bg-dyas-yellow px-3.5 py-1.5 rounded-lg disabled:opacity-60"
+                  >
+                    <app-icon name="play" [size]="11" />
+                    {{ exampleRunning()[ex.id] ? 'Running…' : 'Run' }}
+                  </button>
+                  @if (exampleResults()[ex.id]; as res) {
+                    <span class="text-[11px] font-bold" [class]="res.exitCode === 0 ? 'text-dyas-green' : 'text-dyas-red'">
+                      {{ res.exitCode === 0 ? 'Ran ok · saved as expected output' : 'Error' }} · {{ res.runtimeMs }}ms
+                    </span>
+                  } @else if (ex.expectedOutput) {
+                    <span class="text-[11px] font-bold text-dyas-green flex items-center gap-1">
+                      expected output set <app-icon name="check" [size]="11" />
+                    </span>
+                  }
+                </div>
+                @if (exampleResults()[ex.id]; as res) {
+                  <pre class="m-0 bg-black text-[11px] text-white/80 font-mono px-3.5 py-2.5 whitespace-pre-wrap max-h-32 overflow-y-auto border-t border-white/10">{{ res.stderr || res.stdout || '(no output)' }}</pre>
+                } @else if (ex.expectedOutput) {
+                  <pre class="m-0 bg-black text-[11px] text-white/50 font-mono px-3.5 py-2.5 whitespace-pre-wrap max-h-32 overflow-y-auto border-t border-white/10">{{ ex.expectedOutput }}</pre>
+                }
               </div>
             }
 
@@ -155,63 +183,213 @@
                     <option value="java">java</option>
                   </select>
                 </div>
-                <textarea [ngModel]="newExampleCode()" (ngModelChange)="newExampleCode.set($event)" rows="3" placeholder="Code" class="border border-dyas-border rounded-lg px-2.5 py-1.5 text-xs font-mono"></textarea>
-                <input [ngModel]="newExampleExpectedOutput()" (ngModelChange)="newExampleExpectedOutput.set($event)" placeholder="Expected output" class="border border-dyas-border rounded-lg px-2.5 py-1.5 text-xs font-mono" />
-                <button type="button" (click)="addExample(lesson.id)" class="self-start text-xs font-bold text-dyas-blue">Add example</button>
+                <div class="h-40 rounded-lg overflow-hidden border border-dyas-border">
+                  <app-monaco-editor
+                    [code]="newExampleCode()"
+                    [language]="newExampleLanguage()"
+                    (codeChange)="newExampleCode.set($event)"
+                  />
+                </div>
+                <div class="flex items-center gap-3">
+                  <button
+                    type="button"
+                    [disabled]="newExampleRunning()"
+                    (click)="runNewExample()"
+                    class="flex items-center gap-1.5 font-extrabold text-[11px] tracking-wide text-dyas-ink bg-dyas-yellow px-3.5 py-1.5 rounded-lg disabled:opacity-60"
+                  >
+                    <app-icon name="play" [size]="11" />
+                    {{ newExampleRunning() ? 'Running…' : 'Run' }}
+                  </button>
+                  @if (newExampleResult(); as res) {
+                    <span class="text-[11px] font-bold" [class]="res.exitCode === 0 ? 'text-dyas-green' : 'text-dyas-red'">
+                      {{ res.exitCode === 0 ? 'Ran ok · will be saved as expected output' : 'Error' }} · {{ res.runtimeMs }}ms
+                    </span>
+                  }
+                </div>
+                @if (newExampleResult(); as res) {
+                  <pre class="m-0 bg-dyas-ink text-[11px] text-white/80 font-mono px-3 py-2.5 rounded-lg whitespace-pre-wrap max-h-32 overflow-y-auto">{{ res.stderr || res.stdout || '(no output)' }}</pre>
+                }
+                <button
+                  type="button"
+                  [disabled]="newExampleResult()?.exitCode !== 0"
+                  (click)="addExample(lesson.id)"
+                  class="self-start text-xs font-bold text-dyas-blue disabled:opacity-40"
+                >
+                  Add example
+                </button>
+                @if (newExampleResult()?.exitCode !== 0) {
+                  <span class="text-[11px] text-dyas-muted">Run the code successfully first — its output becomes the expected output.</span>
+                }
               </div>
             } @else {
               <button type="button" (click)="showAddExampleForm.set(true)" class="self-start text-xs font-bold text-dyas-blue">+ Add code example</button>
             }
           </div>
+        </div>
+      } @else if (currentActivity(); as activity) {
+        <div class="flex flex-col gap-6 p-6 lg:p-8">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs font-semibold text-dyas-muted">Chapter {{ currentChapterIndex() + 1 }}</span>
+            <app-icon name="chevronRight" [size]="12" class="text-dyas-muted" />
+            <span class="text-xs font-extrabold">Mini-activity {{ currentChapterIndex() + 1 }}.{{ currentItemIndex() + 1 }}</span>
+            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded" [class]="activityPillClasses(activity.type)">{{ activity.type === 'CODE_CHALLENGE' ? 'CODE' : activity.type }}</span>
+            <button type="button" (click)="deleteActivity(activity.id)" class="ml-auto text-dyas-muted hover:text-dyas-red"><app-icon name="trash" [size]="14" /></button>
+          </div>
 
-          <!-- mini-activities -->
-          <div class="flex flex-col gap-2">
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] font-extrabold uppercase text-dyas-muted">Mini-activities ({{ lesson.activities?.length ?? 0 }})</span>
-              <button type="button" (click)="showAddActivityForm.set(!showAddActivityForm())" class="text-xs font-bold text-dyas-blue">+ Add activity</button>
-            </div>
+          <label class="flex flex-col gap-1.5">
+            <span class="text-[11px] font-extrabold uppercase text-dyas-muted">Question / prompt</span>
+            <textarea
+              [ngModel]="activity.question"
+              (change)="saveActivity(activity, { question: $any($event.target).value })"
+              rows="2"
+              class="border border-dyas-border rounded-xl px-3.5 py-3 text-sm resize-y"
+            ></textarea>
+          </label>
 
-            @for (a of lesson.activities; track a.id) {
-              <div class="flex items-center gap-3 bg-white border border-dyas-border rounded-xl px-3.5 py-2.5">
-                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded" [class]="activityPillClasses(a.type)">{{ a.type === 'CODE_CHALLENGE' ? 'CODE' : a.type }}</span>
-                <span class="flex-1 text-sm font-medium truncate">{{ a.question }}</span>
-                <button type="button" (click)="deleteActivity(a.id)" class="text-dyas-muted hover:text-dyas-red"><app-icon name="trash" [size]="13" /></button>
-                <app-icon name="chevronRight" [size]="14" class="text-dyas-muted" />
-              </div>
-            }
-
-            @if (showAddActivityForm()) {
-              <div class="border border-dyas-border rounded-xl p-3 flex flex-col gap-2">
-                <input [ngModel]="newActivityQuestion()" (ngModelChange)="newActivityQuestion.set($event)" placeholder="Question" class="border border-dyas-border rounded-lg px-2.5 py-1.5 text-xs" />
-                <div class="flex gap-2 flex-wrap">
-                  <select [ngModel]="newActivityType()" (ngModelChange)="newActivityType.set($event)" class="border border-dyas-border rounded-lg px-2.5 py-1.5 text-xs">
-                    <option value="QUIZ">QUIZ</option>
-                    <option value="FILL_BLANK">FILL_BLANK</option>
-                    <option value="CODE_CHALLENGE">CODE_CHALLENGE</option>
-                    <option value="DEBUG">DEBUG</option>
-                  </select>
-                  <select [ngModel]="newActivityDifficulty()" (ngModelChange)="newActivityDifficulty.set($event)" class="border border-dyas-border rounded-lg px-2.5 py-1.5 text-xs">
-                    <option value="BEGINNER">BEGINNER</option>
-                    <option value="INTERMEDIATE">INTERMEDIATE</option>
-                    <option value="ADVANCED">ADVANCED</option>
-                  </select>
-                </div>
-                <input [ngModel]="newActivityOptions()" (ngModelChange)="newActivityOptions.set($event)" placeholder="Options (comma-separated, for QUIZ)" class="border border-dyas-border rounded-lg px-2.5 py-1.5 text-xs" />
-                <input [ngModel]="newActivityAnswer()" (ngModelChange)="newActivityAnswer.set($event)" placeholder="Correct answer" class="border border-dyas-border rounded-lg px-2.5 py-1.5 text-xs" />
-                <button type="button" (click)="addActivity(lesson.id)" class="self-start text-xs font-bold text-dyas-blue">Add activity</button>
-              </div>
+          <div class="flex gap-3 flex-wrap">
+            <label class="flex flex-col gap-1.5">
+              <span class="text-[11px] font-semibold text-dyas-muted">Type</span>
+              <select
+                [ngModel]="activity.type"
+                (ngModelChange)="saveActivity(activity, { type: $event })"
+                class="border border-dyas-border rounded-lg px-3 py-2 text-xs font-bold"
+              >
+                <option value="QUIZ">QUIZ</option>
+                <option value="FILL_BLANK">FILL_BLANK</option>
+                <option value="CODE_CHALLENGE">CODE_CHALLENGE</option>
+                <option value="DEBUG">DEBUG</option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span class="text-[11px] font-semibold text-dyas-muted">Difficulty</span>
+              <select
+                [ngModel]="activity.difficulty"
+                (ngModelChange)="saveActivity(activity, { difficulty: $event })"
+                class="border border-dyas-border rounded-lg px-3 py-2 text-xs font-bold"
+              >
+                <option value="BEGINNER">BEGINNER</option>
+                <option value="INTERMEDIATE">INTERMEDIATE</option>
+                <option value="ADVANCED">ADVANCED</option>
+              </select>
+            </label>
+            @if (isCodeActivity(activity)) {
+              <label class="flex flex-col gap-1.5">
+                <span class="text-[11px] font-semibold text-dyas-muted">Language</span>
+                <select
+                  [ngModel]="activity.language ?? 'python'"
+                  (ngModelChange)="saveActivity(activity, { language: $event })"
+                  class="border border-dyas-border rounded-lg px-3 py-2 text-xs font-bold"
+                >
+                  <option value="python">python</option>
+                  <option value="javascript">javascript</option>
+                  <option value="typescript">typescript</option>
+                  <option value="cpp">cpp</option>
+                  <option value="java">java</option>
+                </select>
+              </label>
             }
           </div>
+
+          @if (!isCodeActivity(activity)) {
+            @if (activity.type === 'QUIZ') {
+              <div class="flex flex-col gap-1.5">
+                <span class="text-[11px] font-extrabold uppercase text-dyas-muted">Options</span>
+                @for (opt of activity.options; track $index; let oi = $index) {
+                  <div class="flex items-center gap-2">
+                    <input
+                      [ngModel]="opt"
+                      (change)="saveActivityOption(activity, oi, $any($event.target).value)"
+                      placeholder="Option {{ oi + 1 }}"
+                      class="flex-1 border border-dyas-border rounded-lg px-3.5 py-2.5 text-sm"
+                    />
+                    <button type="button" (click)="removeActivityOption(activity, oi)" class="text-dyas-muted hover:text-dyas-red">
+                      <app-icon name="close" [size]="14" />
+                    </button>
+                  </div>
+                }
+                <button type="button" (click)="addActivityOption(activity)" class="self-start text-xs font-bold text-dyas-blue">+ Add option</button>
+              </div>
+            }
+            <label class="flex flex-col gap-1.5">
+              <span class="text-[11px] font-extrabold uppercase text-dyas-muted">Correct answer</span>
+              <input
+                [ngModel]="activity.answer"
+                (change)="saveActivity(activity, { answer: $any($event.target).value })"
+                placeholder="Exact correct answer (case-insensitive match)"
+                class="border border-dyas-border rounded-lg px-3.5 py-2.5 text-sm font-mono"
+              />
+            </label>
+          } @else {
+            <div class="flex flex-col gap-1.5">
+              <span class="text-[11px] font-extrabold uppercase text-dyas-muted">Starter code</span>
+              <div class="h-40 rounded-xl overflow-hidden border border-dyas-border">
+                <app-monaco-editor
+                  [code]="activityCode(activity)"
+                  [language]="activity.language ?? 'python'"
+                  (codeChange)="onActivityCodeChange(activity, $event)"
+                />
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-extrabold uppercase text-dyas-muted">Test cases ({{ activity.testCases?.length ?? 0 }})</span>
+                <button type="button" (click)="addTestCase(activity.id)" class="text-xs font-bold text-dyas-blue">+ Add test case</button>
+              </div>
+              @for (tc of activity.testCases; track tc.id; let ti = $index) {
+                <div class="bg-dyas-ink rounded-xl overflow-hidden flex flex-col">
+                  <div class="flex items-center gap-2 px-3.5 py-2 border-b border-white/10">
+                    <span class="font-mono text-[11px] font-bold text-white/70">test case {{ ti + 1 }}</span>
+                    <button type="button" (click)="deleteTestCase(tc.id)" class="ml-auto text-white/50 hover:text-dyas-red"><app-icon name="trash" [size]="13" /></button>
+                  </div>
+                  <textarea
+                    [ngModel]="tc.stdin"
+                    (change)="saveTestCaseStdin(tc.id, $any($event.target).value)"
+                    placeholder="stdin (optional) — one input() value per line"
+                    rows="2"
+                    class="bg-dyas-ink text-white font-mono text-xs px-3.5 py-2.5 focus:outline-none resize-y"
+                  ></textarea>
+                  <div class="flex items-center gap-3 px-3.5 py-2 border-t border-white/10">
+                    <button
+                      type="button"
+                      [disabled]="testCaseRunning()[tc.id]"
+                      (click)="runTestCase(activity, tc)"
+                      class="flex items-center gap-1.5 font-extrabold text-[11px] tracking-wide text-dyas-ink bg-dyas-yellow px-3.5 py-1.5 rounded-lg disabled:opacity-60"
+                    >
+                      <app-icon name="play" [size]="11" />
+                      {{ testCaseRunning()[tc.id] ? 'Running…' : 'Run' }}
+                    </button>
+                    @if (testCaseResults()[tc.id]; as res) {
+                      <span class="text-[11px] font-bold" [class]="res.exitCode === 0 ? 'text-dyas-green' : 'text-dyas-red'">
+                        {{ res.exitCode === 0 ? 'Ran ok · saved as expected output' : 'Error' }} · {{ res.runtimeMs }}ms
+                      </span>
+                    } @else if (tc.expectedOutput) {
+                      <span class="text-[11px] font-bold text-dyas-green flex items-center gap-1">
+                        expected output set <app-icon name="check" [size]="11" />
+                      </span>
+                    }
+                  </div>
+                  @if (testCaseResults()[tc.id]; as res) {
+                    <pre class="m-0 bg-black text-[11px] text-white/80 font-mono px-3.5 py-2.5 whitespace-pre-wrap max-h-32 overflow-y-auto border-t border-white/10">{{ res.stderr || res.stdout || '(no output)' }}</pre>
+                  } @else if (tc.expectedOutput) {
+                    <pre class="m-0 bg-black text-[11px] text-white/50 font-mono px-3.5 py-2.5 whitespace-pre-wrap max-h-32 overflow-y-auto border-t border-white/10">{{ tc.expectedOutput }}</pre>
+                  }
+                </div>
+              } @empty {
+                <p class="m-0 text-xs text-dyas-muted">No test cases yet — students can't pass this activity until at least one is added.</p>
+              }
+            </div>
+          }
         </div>
       } @else {
         <div class="p-10 text-center flex flex-col items-center gap-3">
           <app-icon name="book" [size]="28" class="text-dyas-muted" />
-          <p class="m-0 text-sm text-dyas-muted">Select or create a lesson to start editing.</p>
+          <p class="m-0 text-sm text-dyas-muted">Select or create a lesson or mini-activity to start editing.</p>
         </div>
       }
     </div>
 
-    <!-- RIGHT: lesson settings -->
+    <!-- RIGHT: settings -->
     @if (currentLesson(); as lesson) {
       <aside class="lg:w-72 flex-none bg-white border-t lg:border-t-0 lg:border-l border-dyas-border overflow-y-auto p-5 flex flex-col gap-5">
         <span class="font-extrabold text-xs uppercase text-dyas-muted">Lesson settings</span>
@@ -230,16 +408,6 @@
         </label>
 
         <label class="flex flex-col gap-1.5">
-          <span class="text-[11px] font-semibold text-dyas-muted">Order</span>
-          <input
-            type="number"
-            [ngModel]="lesson.order"
-            (change)="saveLessonOrder(lesson, +$any($event.target).value)"
-            class="border border-dyas-border rounded-lg px-3 py-2 text-sm w-20"
-          />
-        </label>
-
-        <label class="flex flex-col gap-1.5">
           <span class="text-[11px] font-semibold text-dyas-muted">Learning objectives</span>
           <textarea
             [ngModel]="lesson.objectives.join('\n')"
@@ -250,6 +418,25 @@
           ></textarea>
         </label>
 
+        @if ((t.classCount ?? 0) > 0) {
+          <div class="bg-dyas-surface rounded-xl p-3.5 flex items-start gap-2.5">
+            <app-icon name="class" [size]="15" class="text-dyas-muted flex-none mt-0.5" />
+            <p class="m-0 text-xs text-dyas-muted leading-relaxed">
+              Reusable — used by {{ t.classCount }} class{{ t.classCount === 1 ? '' : 'es' }}. Editing updates all of them.
+            </p>
+          </div>
+        }
+      </aside>
+    } @else if (currentActivity(); as activity) {
+      <aside class="lg:w-72 flex-none bg-white border-t lg:border-t-0 lg:border-l border-dyas-border overflow-y-auto p-5 flex flex-col gap-5">
+        <span class="font-extrabold text-xs uppercase text-dyas-muted">Mini-activity settings</span>
+        <div class="bg-dyas-surface rounded-xl p-3.5 flex items-start gap-2.5">
+          <app-icon name="lock" [size]="15" class="text-dyas-muted flex-none mt-0.5" />
+          <p class="m-0 text-xs text-dyas-muted leading-relaxed">
+            Sequential unlock — students must complete this item before the next lesson or activity in
+            the chapter unlocks.
+          </p>
+        </div>
         @if ((t.classCount ?? 0) > 0) {
           <div class="bg-dyas-surface rounded-xl p-3.5 flex items-start gap-2.5">
             <app-icon name="class" [size]="15" class="text-dyas-muted flex-none mt-0.5" />
@@ -319,12 +506,23 @@
               />
             </div>
             @if (q.kind === 'MCQ') {
-              <input
-                [ngModel]="q.options.join(', ')"
-                (ngModelChange)="updateQuestion(i, { options: $event.split(',').map(o => o.trim()).filter(o => o.length > 0) })"
-                placeholder="Options (comma-separated)"
-                class="border border-dyas-border rounded-lg px-3 py-2 text-xs"
-              />
+              <div class="flex flex-col gap-1.5">
+                <span class="text-[11px] font-semibold text-dyas-muted">Options</span>
+                @for (opt of q.options; track $index; let oi = $index) {
+                  <div class="flex items-center gap-2">
+                    <input
+                      [ngModel]="opt"
+                      (ngModelChange)="updateQuestionOption(i, oi, $event)"
+                      placeholder="Option {{ oi + 1 }}"
+                      class="flex-1 border border-dyas-border rounded-lg px-3 py-2 text-xs"
+                    />
+                    <button type="button" (click)="removeQuestionOption(i, oi)" class="text-dyas-muted hover:text-dyas-red">
+                      <app-icon name="close" [size]="13" />
+                    </button>
+                  </div>
+                }
+                <button type="button" (click)="addQuestionOption(i)" class="self-start text-xs font-bold text-dyas-blue">+ Add option</button>
+              </div>
             }
             @if (q.kind !== 'SHORT_ANSWER') {
               <input

@@ -36,8 +36,11 @@ topicsRouter.get('/:id', requireAuth, async (req, res) => {
             orderBy: { order: 'asc' },
             include: {
               codeExamples: { orderBy: { order: 'asc' } },
-              activities: { orderBy: { order: 'asc' } },
             },
+          },
+          activities: {
+            orderBy: { order: 'asc' },
+            include: { testCases: { orderBy: { order: 'asc' } } },
           },
         },
       },
@@ -45,11 +48,12 @@ topicsRouter.get('/:id', requireAuth, async (req, res) => {
     },
   });
   if (!topic) return res.status(404).json({ error: 'Topic not found' });
-  // Hide activity answers from students
+  // Hide activity answers/test cases from students
   if (req.user!.role === 'STUDENT') {
     for (const ch of topic.chapters) {
-      for (const l of ch.lessons) {
-        for (const a of l.activities) (a as { answer: string }).answer = '';
+      for (const a of ch.activities) {
+        (a as { answer: string }).answer = '';
+        (a as { testCases: unknown[] }).testCases = [];
       }
       if (ch.assessment) {
         const qs = ch.assessment.questions as { answer?: string | null }[];
@@ -111,13 +115,19 @@ topicsRouter.delete('/chapters/:chapterId', admin, async (req, res) => {
 
 // Lessons
 topicsRouter.post('/chapters/:chapterId/lessons', admin, async (req, res) => {
-  const { title, content, order, objectives } = req.body;
+  const { title, content, objectives } = req.body;
+  const chapterId = String(req.params.chapterId);
+  const [maxLessonOrder, maxActivityOrder] = await Promise.all([
+    prisma.lesson.aggregate({ where: { chapterId }, _max: { order: true } }),
+    prisma.miniActivity.aggregate({ where: { chapterId }, _max: { order: true } }),
+  ]);
+  const nextOrder = Math.max(maxLessonOrder._max.order ?? -1, maxActivityOrder._max.order ?? -1) + 1;
   const lesson = await prisma.lesson.create({
     data: {
-      chapterId: String(req.params.chapterId),
+      chapterId,
       title,
       content: content ?? '',
-      order: order ?? 0,
+      order: nextOrder,
       objectives: objectives ?? [],
     },
   });
@@ -171,13 +181,19 @@ topicsRouter.delete('/examples/:exampleId', admin, async (req, res) => {
   res.json({ ok: true });
 });
 
-// Mini-activities
-topicsRouter.post('/lessons/:lessonId/activities', admin, async (req, res) => {
-  const { type, question, options, answer, starterCode, language, difficulty, order } = req.body;
+// Mini-activities — peer to lessons at the chapter level, not nested in a lesson
+topicsRouter.post('/chapters/:chapterId/activities', admin, async (req, res) => {
+  const { type, question, options, answer, starterCode, language, difficulty } = req.body;
+  const chapterId = String(req.params.chapterId);
+  const [maxLessonOrder, maxActivityOrder] = await Promise.all([
+    prisma.lesson.aggregate({ where: { chapterId }, _max: { order: true } }),
+    prisma.miniActivity.aggregate({ where: { chapterId }, _max: { order: true } }),
+  ]);
+  const nextOrder = Math.max(maxLessonOrder._max.order ?? -1, maxActivityOrder._max.order ?? -1) + 1;
   res.status(201).json(
     await prisma.miniActivity.create({
       data: {
-        lessonId: String(req.params.lessonId),
+        chapterId,
         type: type ?? 'QUIZ',
         question,
         options: options ?? [],
@@ -185,8 +201,9 @@ topicsRouter.post('/lessons/:lessonId/activities', admin, async (req, res) => {
         starterCode,
         language,
         difficulty: difficulty ?? 'BEGINNER',
-        order: order ?? 0,
+        order: nextOrder,
       },
+      include: { testCases: { orderBy: { order: 'asc' } } },
     }),
   );
 });
@@ -197,12 +214,54 @@ topicsRouter.patch('/activities/:activityId', admin, async (req, res) => {
     await prisma.miniActivity.update({
       where: { id: String(req.params.activityId) },
       data: { type, question, options, answer, starterCode, language, difficulty, order },
+      include: { testCases: { orderBy: { order: 'asc' } } },
     }),
   );
 });
 
 topicsRouter.delete('/activities/:activityId', admin, async (req, res) => {
   await prisma.miniActivity.delete({ where: { id: String(req.params.activityId) } });
+  res.json({ ok: true });
+});
+
+// Activity test cases (CODE_CHALLENGE / DEBUG grading)
+topicsRouter.post('/activities/:activityId/test-cases', admin, async (req, res) => {
+  const activityId = String(req.params.activityId);
+  const { stdin, expectedOutput } = req.body;
+  const maxOrder = await prisma.activityTestCase.aggregate({ where: { activityId }, _max: { order: true } });
+  res.status(201).json(
+    await prisma.activityTestCase.create({
+      data: { activityId, stdin: stdin ?? '', expectedOutput: expectedOutput ?? '', order: (maxOrder._max.order ?? -1) + 1 },
+    }),
+  );
+});
+
+topicsRouter.patch('/test-cases/:testCaseId', admin, async (req, res) => {
+  const { stdin, expectedOutput } = req.body;
+  res.json(
+    await prisma.activityTestCase.update({
+      where: { id: String(req.params.testCaseId) },
+      data: { stdin, expectedOutput },
+    }),
+  );
+});
+
+topicsRouter.delete('/test-cases/:testCaseId', admin, async (req, res) => {
+  await prisma.activityTestCase.delete({ where: { id: String(req.params.testCaseId) } });
+  res.json({ ok: true });
+});
+
+// Reorder a lesson or activity within its chapter's shared sequence (swap `order` with the
+// neighboring item — batched into one route so the UI never renders an inconsistent order).
+topicsRouter.post('/chapters/:chapterId/reorder', admin, async (req, res) => {
+  const { items } = req.body as { items: { id: string; kind: 'lesson' | 'activity'; order: number }[] };
+  await prisma.$transaction(
+    items.map((item) =>
+      item.kind === 'lesson'
+        ? prisma.lesson.update({ where: { id: item.id }, data: { order: item.order } })
+        : prisma.miniActivity.update({ where: { id: item.id }, data: { order: item.order } }),
+    ),
+  );
   res.json({ ok: true });
 });
 

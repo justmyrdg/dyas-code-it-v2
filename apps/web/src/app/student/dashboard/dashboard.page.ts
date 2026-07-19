@@ -1,9 +1,10 @@
 import { Component, computed, inject, resource } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { IconComponent } from '../../shared/icon.component';
+import type { IconName } from '../../shared/icons';
 
 interface ClassSummary {
   enrollmentId: string;
@@ -26,12 +27,20 @@ interface ContinueLesson {
   className: string;
 }
 
+interface RecentBadge {
+  key: string;
+  name: string;
+  icon: IconName;
+  earnedAt: string;
+}
+
 interface StudentDashboard {
   enrolledClasses: number;
   lessonsDone: number;
   lessonsTotal: number;
   avgScorePct: number | null;
   badges: number;
+  recentBadges: RecentBadge[];
   streakDays: number;
   continueLesson: ContinueLesson | null;
   classes: ClassSummary[];
@@ -47,7 +56,20 @@ const CLASS_ACCENT_COLORS = ['bg-dyas-blue', 'bg-dyas-green', 'bg-dyas-yellow', 
 })
 export class DashboardPage {
   private api = inject(ApiService);
+  private router = inject(Router);
   auth = inject(AuthService);
+
+  /** Opening a class goes straight into the lesson player at the first incomplete lesson. */
+  async openClass(classId: string): Promise<void> {
+    const { lessonId } = await firstValueFrom(
+      this.api.get<{ lessonId: string | null }>(`/learning/classes/${classId}/resume`),
+    );
+    if (lessonId) {
+      await this.router.navigate(['/student/classes', classId, 'lessons', lessonId]);
+    } else {
+      await this.router.navigate(['/student/classes', classId]);
+    }
+  }
 
   data = resource<StudentDashboard, void>({
     loader: () => firstValueFrom(this.api.get<StudentDashboard>('/learning/dashboard')),

@@ -19,6 +19,26 @@ export const routes: Routes = [
     loadComponent: () => import('./verify/verify.page').then((m) => m.VerifyPage),
   },
   {
+    path: 'about',
+    loadComponent: () => import('./about/about.page').then((m) => m.AboutPage),
+  },
+  {
+    path: 'docs',
+    loadComponent: () => import('./docs/docs.page').then((m) => m.DocsPage),
+  },
+  {
+    path: 'support',
+    loadComponent: () => import('./support/support.page').then((m) => m.SupportPage),
+  },
+  {
+    path: 'terms',
+    loadComponent: () => import('./terms/terms.page').then((m) => m.TermsPage),
+  },
+  {
+    path: 'privacy',
+    loadComponent: () => import('./privacy/privacy.page').then((m) => m.PrivacyPage),
+  },
+  {
     path: 'student',
     canActivate: [roleGuard('STUDENT')],
     loadComponent: () => import('./student/student-shell.page').then((m) => m.StudentShellPage),
@@ -53,6 +73,11 @@ export const routes: Routes = [
         loadComponent: () => import('./student/practice/practice.page').then((m) => m.PracticePage),
       },
       {
+        path: 'challenges',
+        loadComponent: () =>
+          import('./student/challenges/challenges.page').then((m) => m.StudentChallengesPage),
+      },
+      {
         path: 'practice/:projectId',
         loadComponent: () =>
           import('./student/practice-editor/practice-editor.page').then(
@@ -67,6 +92,16 @@ export const routes: Routes = [
         path: 'certificates',
         loadComponent: () =>
           import('./student/certificates/certificates.page').then((m) => m.CertificatesPage),
+      },
+      {
+        path: 'certificates/:certificateId',
+        loadComponent: () =>
+          import('./student/certificates/certificate-view.page').then((m) => m.CertificateViewPage),
+      },
+      {
+        path: 'badges',
+        loadComponent: () =>
+          import('./student/badges/badges.page').then((m) => m.StudentBadgesPage),
       },
       {
         path: 'profile',
@@ -126,6 +161,11 @@ export const routes: Routes = [
         path: 'topics/:topicId',
         loadComponent: () =>
           import('./admin/topic-editor/topic-editor.page').then((m) => m.TopicEditorPage),
+      },
+      {
+        path: 'challenges',
+        loadComponent: () =>
+          import('./admin/challenges/challenges.page').then((m) => m.AdminChallengesPage),
       },
       {
         path: 'teachers',

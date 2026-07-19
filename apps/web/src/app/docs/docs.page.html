@@ -1,0 +1,19 @@
+<app-public-page
+  eyebrow="Documentation"
+  title="Docs & guides"
+  subtitle="Everything you need to set up a class, run lessons, and get the most out of Dyas."
+>
+  <section class="px-5 sm:px-8 lg:px-16 py-16 lg:py-20">
+    <div class="max-w-5xl mx-auto grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      @for (card of cards; track card.title) {
+        <div class="border border-dyas-border rounded-2xl p-6 flex flex-col gap-3">
+          <span class="w-10 h-10 rounded-xl flex items-center justify-center" [class]="card.bg + ' ' + card.fg">
+            <app-icon [name]="card.icon" [size]="18" />
+          </span>
+          <span class="font-extrabold text-base text-dyas-ink">{{ card.title }}</span>
+          <p class="m-0 text-sm leading-relaxed text-dyas-muted">{{ card.body }}</p>
+        </div>
+      }
+    </div>
+  </section>
+</app-public-page>

@@ -1,0 +1,20 @@
+<div class="flex flex-col bg-white overflow-x-hidden pt-19">
+  <app-site-header />
+
+  <!-- HERO -->
+  <section class="bg-dyas-ink px-5 sm:px-8 lg:px-16 py-16 lg:py-20 flex flex-col items-center text-center gap-4">
+    <span class="text-[11px] font-bold tracking-wide text-white bg-[#161b2b] border border-[#2a3244] px-4 py-2 rounded-full">
+      {{ eyebrow() }}
+    </span>
+    <h1 class="m-0 font-black text-3xl sm:text-4xl tracking-tight text-white max-w-2xl">{{ title() }}</h1>
+    @if (subtitle()) {
+      <p class="m-0 font-medium text-[15px] leading-relaxed text-[#aeb6c4] max-w-xl">{{ subtitle() }}</p>
+    }
+  </section>
+
+  <main>
+    <ng-content />
+  </main>
+
+  <app-site-footer />
+</div>

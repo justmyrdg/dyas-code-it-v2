@@ -1,4 +1,4 @@
-<div class="p-6 lg:p-8 flex flex-col gap-6 max-w-5xl">
+<div class="p-6 lg:p-8 flex flex-col gap-6">
   <h1 class="m-0 font-black text-2xl tracking-tight">Grading queue</h1>
 
   <select [ngModel]="selectedClassId()" (ngModelChange)="selectClass($event)" class="w-fit border border-dyas-border rounded-xl py-2.5 px-4 text-sm font-semibold">
@@ -25,7 +25,12 @@
                 class="w-full text-left px-4 py-3.5 border-b border-dyas-border last:border-b-0 flex flex-col gap-1"
                 [class]="active()?.id === sub.id ? 'bg-[#FFF6D6]' : ''"
               >
-                <span class="font-bold text-sm">{{ sub.student?.name }}</span>
+                <span class="flex items-center gap-1.5">
+                  <span class="font-bold text-sm">{{ sub.student?.name }}</span>
+                  @if (sub.similarityFlag || (sub.integrityEvents?.length ?? 0) > 0) {
+                    <span class="text-[10px] font-extrabold text-[#B8860B] bg-[#FFF6D6] px-1.5 py-0.5 rounded">flagged</span>
+                  }
+                </span>
                 <span class="text-xs text-dyas-muted">{{ sub.assessment?.title }} · attempt {{ sub.attempt }}</span>
               </button>
             }
@@ -40,6 +45,22 @@
             <span class="font-extrabold text-lg">{{ sub.student?.name }}</span>
             <p class="m-0 text-sm text-dyas-muted">{{ sub.assessment?.title }}</p>
           </div>
+
+          @if (sub.similarityFlag || (sub.integrityEvents?.length ?? 0) > 0) {
+            <div class="border border-[#F0D98C] bg-[#FFF9E6] rounded-xl p-4 flex flex-col gap-1.5">
+              <span class="font-extrabold text-xs text-[#8a6d00]">⚠ Integrity signals — advisory only, not proof of cheating</span>
+              @if (sub.similarityFlag) {
+                <span class="text-xs text-[#8a6d00]">Code answer is {{ sub.similarityScore }}% similar to another student's submission.</span>
+              }
+              @if ((sub.integrityEvents?.length ?? 0) > 0) {
+                <span class="text-xs text-[#8a6d00]">
+                  {{ sub.integrityEvents!.length }} event(s):
+                  {{ sub.integrityEvents!.filter(e => e.type === 'FOCUS_LOST').length }} tab switch(es),
+                  {{ sub.integrityEvents!.filter(e => e.type === 'LARGE_PASTE').length }} large paste(s)
+                </span>
+              }
+            </div>
+          }
 
           @for (a of needsGrading(sub); track a.questionId) {
             <div class="border border-dyas-border rounded-xl p-4 flex flex-col gap-2.5">

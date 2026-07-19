@@ -1,6 +1,8 @@
-import { Component, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IconComponent } from '../shared/icon.component';
+import { SiteHeaderComponent } from '../shared/site-header.component';
+import { SiteFooterComponent } from '../shared/site-footer.component';
 
 interface Feature {
   icon: 'code' | 'sandbox' | 'certificate' | 'check' | 'warning' | 'chart' | 'class' | 'megaphone';
@@ -12,20 +14,10 @@ interface Feature {
 
 @Component({
   selector: 'app-landing',
-  imports: [RouterLink, IconComponent],
+  imports: [RouterLink, IconComponent, SiteHeaderComponent, SiteFooterComponent],
   templateUrl: './landing.page.html',
 })
 export class LandingPage {
-  menuOpen = signal(false);
-
-  toggleMenu(): void {
-    this.menuOpen.update((v) => !v);
-  }
-
-  closeMenu(): void {
-    this.menuOpen.set(false);
-  }
-
   readonly features: Feature[] = [
     {
       icon: 'code',
@@ -67,7 +59,7 @@ export class LandingPage {
       bg: 'bg-blue-50',
       fg: 'text-dyas-blue',
       title: 'Live class analytics',
-      body: 'Teachers see completion, scores, and time-on-task per student — in real time.',
+      body: 'Teachers see per-lesson completion, assessment pass rates, and daily engagement for the whole class.',
     },
     {
       icon: 'class',

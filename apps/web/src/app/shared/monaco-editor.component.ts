@@ -119,6 +119,8 @@ export class MonacoEditorComponent implements AfterViewInit, OnDestroy {
   language = input<string>('python');
   readOnly = input(false);
   codeChange = output<string>();
+  /** Fired when a paste inserts more than a few characters at once — used by assessment integrity tracking. */
+  largePaste = output<number>();
 
   private editor: Monaco.editor.IStandaloneCodeEditor | null = null;
   private applyingExternalChange = false;
@@ -154,6 +156,10 @@ export class MonacoEditorComponent implements AfterViewInit, OnDestroy {
       this.applyingExternalChange = true;
       this.codeChange.emit(this.editor!.getValue());
       this.applyingExternalChange = false;
+    });
+    this.editor.onDidPaste((e) => {
+      const pasted = this.editor!.getModel()?.getValueInRange(e.range).length ?? 0;
+      if (pasted > 40) this.largePaste.emit(pasted);
     });
   }
 

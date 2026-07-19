@@ -9,8 +9,25 @@
     @if (activity().type === 'QUIZ') {
       <div class="flex flex-col gap-2">
         @for (opt of activity().options; track $index) {
-          <label class="flex items-center gap-2.5 border border-dyas-border rounded-lg px-3.5 py-2.5 text-sm font-medium cursor-pointer" [class.bg-dyas-surface]="answer() === opt">
-            <input type="radio" [name]="'activity-' + activity().id" [checked]="answer() === opt" (change)="answer.set(opt)" />
+          <label
+            class="flex items-center gap-2.5 border rounded-xl px-3.5 py-3 text-sm font-medium cursor-pointer"
+            [class]="
+              submitResult()?.correct && answer() === opt
+                ? 'border-dyas-green bg-[#E4F7EC] text-dyas-green font-bold'
+                : submitResult() && !submitResult()!.correct && answer() === opt
+                  ? 'border-dyas-red bg-[#FFECEC]'
+                  : answer() === opt
+                    ? 'border-dyas-border bg-dyas-surface'
+                    : 'border-dyas-border'
+            "
+          >
+            @if (submitResult()?.correct && answer() === opt) {
+              <span class="w-5 h-5 flex-none rounded-full bg-dyas-green text-white flex items-center justify-center">
+                <app-icon name="check" [size]="11" />
+              </span>
+            } @else {
+              <input type="radio" [name]="'activity-' + activity().id" [checked]="answer() === opt" (change)="answer.set(opt)" />
+            }
             {{ opt }}
           </label>
         }
@@ -52,5 +69,16 @@
         </span>
       }
     </div>
+
+    @if (submitResult()?.testResults; as results) {
+      <div class="flex flex-col gap-1.5">
+        @for (r of results; track $index) {
+          <div class="flex items-center gap-2 text-xs font-bold" [class]="r.passed ? 'text-dyas-green' : 'text-dyas-red'">
+            <app-icon [name]="r.passed ? 'check' : 'close'" [size]="12" />
+            Test case {{ $index + 1 }} — {{ r.passed ? 'passed' : 'failed' }}
+          </div>
+        }
+      </div>
+    }
   </div>
 </div>

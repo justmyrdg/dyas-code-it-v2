@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { prisma } from '../prisma.js';
 import { requireAuth, requireRole } from '../auth/jwt.js';
+import { evaluateAndAwardBadges } from '../badges.js';
 
 export const sandboxRouter = Router();
 
@@ -27,6 +28,7 @@ sandboxRouter.post('/', requireAuth, requireRole('STUDENT'), async (req, res) =>
   await prisma.projectVersion.create({
     data: { projectId: project.id, versionNumber: 1, code: '', message: 'Initial version' },
   });
+  await evaluateAndAwardBadges(req.user!.id);
   res.status(201).json(project);
 });
 

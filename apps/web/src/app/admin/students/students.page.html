@@ -3,7 +3,7 @@
     <div class="flex items-center gap-2.5">
       <h1 class="m-0 font-black text-2xl tracking-tight">Students</h1>
       @if (data.value(); as d) {
-        <span class="text-xs font-bold text-dyas-muted">{{ d.total }} total · across all classes</span>
+        <span class="text-xs font-bold text-dyas-muted">{{ d.total }} total accounts</span>
       }
     </div>
 
@@ -19,37 +19,58 @@
   </div>
 
   <div class="bg-white border border-dyas-border rounded-2xl overflow-hidden overflow-x-auto">
-    <table class="w-full text-sm border-collapse min-w-[640px]">
+    <table class="w-full text-sm border-collapse min-w-[760px]">
       <thead>
         <tr class="border-b border-dyas-border">
           <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">Student</th>
-          <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">Teacher / Class</th>
-          <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">Enrolled</th>
-          <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">Status</th>
+          <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">Email</th>
+          <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">Joined</th>
+          <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">Enrollment</th>
+          <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">Classes</th>
         </tr>
       </thead>
       <tbody>
         @if (data.isLoading()) {
-          <tr><td colspan="4" class="px-5 py-6 text-sm text-dyas-muted">Loading…</td></tr>
+          <tr><td colspan="5" class="px-5 py-6 text-sm text-dyas-muted">Loading…</td></tr>
         } @else if (data.value(); as d) {
           @for (s of d.students; track s.id) {
             <tr class="border-b border-dyas-border last:border-b-0">
               <td class="px-5 py-3.5">
                 <div class="flex items-center gap-3">
-                  <span class="w-8 h-8 flex-none rounded-lg text-white flex items-center justify-center font-extrabold text-[11px]" [class]="avatarColor(s.studentId)">
-                    {{ initials(s.name) }}
-                  </span>
+                  @if (s.avatarUrl) {
+                    <img [src]="s.avatarUrl" alt="" class="w-8 h-8 flex-none rounded-lg object-cover" />
+                  } @else {
+                    <span class="w-8 h-8 flex-none rounded-lg text-white flex items-center justify-center font-extrabold text-[11px]" [class]="avatarColor(s.id)">
+                      {{ initials(s.name) }}
+                    </span>
+                  }
                   <span class="font-bold">{{ s.name }}</span>
                 </div>
               </td>
-              <td class="px-5 py-3.5 text-dyas-blue font-semibold">{{ s.teacherName }} · {{ s.className }}</td>
-              <td class="px-5 py-3.5 text-dyas-muted">{{ formatDate(s.enrolledAt) }}</td>
+              <td class="px-5 py-3.5 text-dyas-muted">{{ s.email }}</td>
+              <td class="px-5 py-3.5 text-dyas-muted whitespace-nowrap">{{ formatDate(s.createdAt) }}</td>
               <td class="px-5 py-3.5">
-                <span class="text-xs font-bold" [class]="statusClasses(s.status)">{{ statusLabel(s.status) }}</span>
+                <span
+                  class="text-[11px] font-extrabold px-2.5 py-1 rounded-full"
+                  [class]="s.enrolled ? 'text-dyas-green bg-[#E4F7EC]' : 'text-dyas-muted bg-dyas-surface'"
+                >
+                  {{ s.enrolled ? 'Enrolled' : 'Not enrolled' }}
+                </span>
+              </td>
+              <td class="px-5 py-3.5 text-dyas-blue font-semibold">
+                @if (s.classes.length > 0) {
+                  <div class="flex flex-col gap-0.5">
+                    @for (c of s.classes; track c.className) {
+                      <span [class]="c.status !== 'ACTIVE' ? 'text-dyas-muted line-through' : ''">{{ c.teacherName }} · {{ c.className }}</span>
+                    }
+                  </div>
+                } @else {
+                  <span class="text-dyas-muted font-normal">—</span>
+                }
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="4" class="px-5 py-6 text-sm text-dyas-muted">No students found.</td></tr>
+            <tr><td colspan="5" class="px-5 py-6 text-sm text-dyas-muted">No students found.</td></tr>
           }
         }
       </tbody>

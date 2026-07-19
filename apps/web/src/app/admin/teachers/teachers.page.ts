@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, inject, resource, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -11,6 +12,9 @@ interface TeacherRow {
   id: string;
   name: string;
   email: string;
+  avatarUrl: string | null;
+  provider: string;
+  createdAt: string;
   plan: TeacherPlan;
   classCount: number;
   studentCount: number;
@@ -27,7 +31,7 @@ const AVATAR_COLORS = ['bg-dyas-blue', 'bg-dyas-green', 'bg-dyas-red', 'bg-[#B88
 
 @Component({
   selector: 'app-admin-teachers',
-  imports: [FormsModule, IconComponent],
+  imports: [FormsModule, IconComponent, DatePipe],
   templateUrl: './teachers.page.html',
 })
 export class AdminTeachersPage {
@@ -83,5 +87,20 @@ export class AdminTeachersPage {
 
   planClasses(plan: TeacherPlan): string {
     return plan === 'PREMIUM' ? 'text-dyas-green bg-[#E4F7EC]' : 'text-[#B8860B] bg-[#FFF6D6]';
+  }
+
+  providerLabel(provider: string): string {
+    switch (provider) {
+      case 'GITHUB':
+        return 'GitHub';
+      case 'GOOGLE':
+        return 'Google';
+      case 'PASSWORD':
+        return 'Email & password';
+      case 'DEV':
+        return 'Dev login';
+      default:
+        return provider;
+    }
   }
 }

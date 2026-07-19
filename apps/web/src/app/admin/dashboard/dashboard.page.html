@@ -31,6 +31,17 @@
       </div>
     </div>
 
+    <div class="grid grid-cols-2 gap-3.5">
+      <div class="bg-white border border-dyas-border rounded-2xl p-4 flex flex-col gap-2">
+        <span class="text-[11px] font-semibold text-dyas-muted">Platform-wide lesson completion rate</span>
+        <span class="font-black text-2xl">{{ d.platformCompletionRate !== null ? d.platformCompletionRate + '%' : '—' }}</span>
+      </div>
+      <div class="bg-white border border-dyas-border rounded-2xl p-4 flex flex-col gap-2">
+        <span class="text-[11px] font-semibold text-dyas-muted">Platform-wide assessment pass rate</span>
+        <span class="font-black text-2xl text-dyas-green">{{ d.platformPassRate !== null ? d.platformPassRate + '%' : '—' }}</span>
+      </div>
+    </div>
+
     <div class="grid lg:grid-cols-2 gap-3.5">
       <div class="bg-white border border-dyas-border rounded-2xl p-5 flex flex-col gap-4">
         <span class="font-extrabold text-sm">Signups · last 6 weeks</span>
@@ -71,6 +82,41 @@
       </div>
     </div>
 
+    <div class="bg-white border border-dyas-border rounded-2xl p-5 flex flex-col gap-4">
+      <span class="font-extrabold text-sm">Assessment submissions</span>
+      @if (submissionsTotal() === 0) {
+        <p class="m-0 text-sm text-dyas-muted">No submissions yet.</p>
+      } @else {
+        <div class="h-3 rounded-full bg-dyas-surface overflow-hidden flex">
+          <div class="h-full bg-dyas-green" [style.width.%]="submissionsPct().passed"></div>
+          <div class="h-full bg-dyas-red" [style.width.%]="submissionsPct().failed"></div>
+          <div class="h-full bg-dyas-yellow" [style.width.%]="submissionsPct().pending"></div>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-bold">
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-dyas-green"></span>Passed · {{ data.value()!.submissionsBreakdown.passed }} ({{ submissionsPct().passed }}%)</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-dyas-red"></span>Failed · {{ data.value()!.submissionsBreakdown.failed }} ({{ submissionsPct().failed }}%)</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-dyas-yellow"></span>Pending · {{ data.value()!.submissionsBreakdown.pending }} ({{ submissionsPct().pending }}%)</span>
+        </div>
+      }
+    </div>
+
+    <div class="bg-white border border-dyas-border rounded-2xl p-5 flex flex-col gap-3">
+      <span class="font-extrabold text-sm">Top topics · active classes</span>
+      @for (t of d.topTopics; track t.name) {
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span>{{ t.name }}</span>
+            <span class="text-dyas-muted">{{ t.activeClasses }}</span>
+          </div>
+          <div class="h-2 rounded-full bg-dyas-surface overflow-hidden">
+            <div class="h-full rounded-full bg-dyas-blue" [style.width.%]="(t.activeClasses / maxTopicClasses()) * 100"></div>
+          </div>
+        </div>
+      } @empty {
+        <p class="m-0 text-sm text-dyas-muted">No active classes yet.</p>
+      }
+    </div>
+
     <div class="bg-white border border-dyas-border rounded-2xl p-5 flex flex-col gap-3.5">
       <span class="font-extrabold text-sm">Recent activity</span>
       @for (item of d.activity; track $index) {
@@ -86,19 +132,4 @@
       }
     </div>
   }
-
-  <div class="flex flex-wrap gap-3">
-    <a routerLink="/admin/topics" class="flex items-center gap-3 bg-white border border-dyas-border rounded-2xl px-5 py-4">
-      <app-icon name="book" [size]="18" />
-      <span class="font-bold text-sm">Manage curriculum</span>
-    </a>
-    <a routerLink="/admin/teachers" class="flex items-center gap-3 bg-white border border-dyas-border rounded-2xl px-5 py-4">
-      <app-icon name="teacher" [size]="18" />
-      <span class="font-bold text-sm">Manage teachers</span>
-    </a>
-    <a routerLink="/admin/students" class="flex items-center gap-3 bg-white border border-dyas-border rounded-2xl px-5 py-4">
-      <app-icon name="student" [size]="18" />
-      <span class="font-bold text-sm">Manage students</span>
-    </a>
-  </div>
 </div>

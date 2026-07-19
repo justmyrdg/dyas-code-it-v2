@@ -2,17 +2,22 @@ import { Component, ElementRef, effect, inject, input, resource, signal, viewChi
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import type {
+  ActivityTestCase,
   ActivityType,
   AssessmentQuestion,
   Chapter,
+  CodeExample,
   CodeLanguage,
   Difficulty,
+  ExecuteCodeResponse,
   Lesson,
   LessonStatus,
+  MiniActivity,
   Topic,
 } from '@dyascodeit/shared';
 import { ApiService } from '../../core/api.service';
 import { IconComponent } from '../../shared/icon.component';
+import { MonacoEditorComponent } from '../../shared/monaco-editor.component';
 
 function escapeHtml(text: string): string {
   return text
@@ -50,9 +55,27 @@ function renderMarkdown(text: string): string {
   return html.join('');
 }
 
+/** One entry in a chapter's authoring sequence — a lesson or a mini-activity, as peers. */
+export interface ChapterItem {
+  kind: 'lesson' | 'activity';
+  id: string;
+  order: number;
+  lesson?: Lesson;
+  activity?: MiniActivity;
+}
+
+function chapterItems(chapter: Chapter | undefined): ChapterItem[] {
+  if (!chapter) return [];
+  const items: ChapterItem[] = [
+    ...(chapter.lessons ?? []).map((l) => ({ kind: 'lesson' as const, id: l.id, order: l.order, lesson: l })),
+    ...(chapter.activities ?? []).map((a) => ({ kind: 'activity' as const, id: a.id, order: a.order, activity: a })),
+  ];
+  return items.sort((a, b) => a.order - b.order);
+}
+
 @Component({
   selector: 'app-topic-editor',
-  imports: [FormsModule, IconComponent],
+  imports: [FormsModule, IconComponent, MonacoEditorComponent],
   templateUrl: './topic-editor.page.html',
 })
 export class TopicEditorPage {
@@ -66,19 +89,24 @@ export class TopicEditorPage {
   });
 
   selectedChapterId = signal<string | null>(null);
-  selectedLessonId = signal<string | null>(null);
+  selectedItemId = signal<string | null>(null);
+  selectedItemKind = signal<'lesson' | 'activity' | null>(null);
   showPreview = signal(false);
 
   contentArea = viewChild<ElementRef<HTMLTextAreaElement>>('contentArea');
 
   constructor() {
-    // Default to the first chapter/lesson once the topic loads, so the editor never opens empty.
+    // Default to the first chapter/item once the topic loads, so the editor never opens empty.
     effect(() => {
       const t = this.topic.value();
-      if (t && !this.selectedLessonId() && t.chapters?.length) {
+      if (t && !this.selectedItemId() && t.chapters?.length) {
         const firstChapter = t.chapters[0];
         this.selectedChapterId.set(firstChapter.id);
-        if (firstChapter.lessons?.length) this.selectedLessonId.set(firstChapter.lessons[0].id);
+        const first = chapterItems(firstChapter)[0];
+        if (first) {
+          this.selectedItemId.set(first.id);
+          this.selectedItemKind.set(first.kind);
+        }
       }
     });
   }
@@ -87,12 +115,26 @@ export class TopicEditorPage {
     return this.topic.value()?.chapters?.find((c) => c.id === this.selectedChapterId());
   }
 
-  currentLesson(): Lesson | undefined {
-    return this.currentChapter()?.lessons?.find((l) => l.id === this.selectedLessonId());
+  currentChapterItems(): ChapterItem[] {
+    return chapterItems(this.currentChapter());
   }
 
-  currentLessonIndex(): number {
-    return (this.currentChapter()?.lessons ?? []).findIndex((l) => l.id === this.selectedLessonId());
+  itemsFor(chapter: Chapter): ChapterItem[] {
+    return chapterItems(chapter);
+  }
+
+  currentLesson(): Lesson | undefined {
+    if (this.selectedItemKind() !== 'lesson') return undefined;
+    return this.currentChapter()?.lessons?.find((l) => l.id === this.selectedItemId());
+  }
+
+  currentActivity(): MiniActivity | undefined {
+    if (this.selectedItemKind() !== 'activity') return undefined;
+    return this.currentChapter()?.activities?.find((a) => a.id === this.selectedItemId());
+  }
+
+  currentItemIndex(): number {
+    return this.currentChapterItems().findIndex((i) => i.id === this.selectedItemId());
   }
 
   currentChapterIndex(): number {
@@ -103,9 +145,10 @@ export class TopicEditorPage {
     return renderMarkdown(this.currentLesson()?.content ?? '');
   }
 
-  selectLesson(chapterId: string, lessonId: string): void {
+  selectItem(chapterId: string, itemId: string, kind: 'lesson' | 'activity'): void {
     this.selectedChapterId.set(chapterId);
-    this.selectedLessonId.set(lessonId);
+    this.selectedItemId.set(itemId);
+    this.selectedItemKind.set(kind);
   }
 
   // ---- topic ----
@@ -132,26 +175,46 @@ export class TopicEditorPage {
     await firstValueFrom(this.api.delete(`/topics/chapters/${chapterId}`));
     if (this.selectedChapterId() === chapterId) {
       this.selectedChapterId.set(null);
-      this.selectedLessonId.set(null);
+      this.selectedItemId.set(null);
+      this.selectedItemKind.set(null);
     }
     this.topic.reload();
   }
 
-  // ---- lesson ----
-  addingLessonToChapterId = signal<string | null>(null);
-  newLessonTitle = signal('');
-
-  async addLesson(chapterId: string): Promise<void> {
-    if (!this.newLessonTitle().trim()) return;
-    await firstValueFrom(this.api.post<Lesson>(`/topics/chapters/${chapterId}/lessons`, { title: this.newLessonTitle().trim() }));
-    this.newLessonTitle.set('');
-    this.addingLessonToChapterId.set(null);
+  // ---- sequencing (lessons + activities share one order space per chapter) ----
+  async moveItem(chapter: Chapter, item: ChapterItem, direction: 'up' | 'down'): Promise<void> {
+    const items = chapterItems(chapter);
+    const i = items.findIndex((x) => x.id === item.id);
+    const j = direction === 'up' ? i - 1 : i + 1;
+    if (i < 0 || j < 0 || j >= items.length) return;
+    const a = items[i];
+    const b = items[j];
+    await firstValueFrom(
+      this.api.post(`/topics/chapters/${chapter.id}/reorder`, {
+        items: [
+          { id: a.id, kind: a.kind, order: b.order },
+          { id: b.id, kind: b.kind, order: a.order },
+        ],
+      }),
+    );
     this.topic.reload();
+  }
+
+  // ---- lesson ----
+  async addLesson(chapterId: string): Promise<void> {
+    const lesson = await firstValueFrom(
+      this.api.post<Lesson>(`/topics/chapters/${chapterId}/lessons`, { title: 'New lesson' }),
+    );
+    this.topic.reload();
+    this.selectItem(chapterId, lesson.id, 'lesson');
   }
 
   async deleteLesson(lessonId: string): Promise<void> {
     await firstValueFrom(this.api.delete(`/topics/lessons/${lessonId}`));
-    if (this.selectedLessonId() === lessonId) this.selectedLessonId.set(null);
+    if (this.selectedItemId() === lessonId) {
+      this.selectedItemId.set(null);
+      this.selectedItemKind.set(null);
+    }
     this.topic.reload();
   }
 
@@ -173,12 +236,6 @@ export class TopicEditorPage {
       .map((o) => o.trim())
       .filter(Boolean);
     await firstValueFrom(this.api.patch(`/topics/lessons/${lesson.id}`, { objectives }));
-    this.topic.reload();
-  }
-
-  async saveLessonOrder(lesson: Lesson, order: number): Promise<void> {
-    if (order === lesson.order) return;
-    await firstValueFrom(this.api.patch(`/topics/lessons/${lesson.id}`, { order }));
     this.topic.reload();
   }
 
@@ -233,20 +290,39 @@ export class TopicEditorPage {
   newExampleDescription = signal('');
   newExampleCode = signal('');
   newExampleLanguage = signal<CodeLanguage>('python');
-  newExampleExpectedOutput = signal('');
+
+  newExampleRunning = signal(false);
+  newExampleResult = signal<ExecuteCodeResponse | null>(null);
+
+  async runNewExample(): Promise<void> {
+    this.newExampleRunning.set(true);
+    this.newExampleResult.set(null);
+    try {
+      const res = await firstValueFrom(
+        this.api.post<ExecuteCodeResponse>('/execute', { language: this.newExampleLanguage(), code: this.newExampleCode() }),
+      );
+      this.newExampleResult.set(res);
+    } catch {
+      this.newExampleResult.set({ stdout: '', stderr: 'Could not run code right now.', exitCode: 1, runtimeMs: 0 });
+    } finally {
+      this.newExampleRunning.set(false);
+    }
+  }
 
   async addExample(lessonId: string): Promise<void> {
+    const result = this.newExampleResult();
+    if (!result || result.exitCode !== 0) return;
     await firstValueFrom(
       this.api.post(`/topics/lessons/${lessonId}/examples`, {
         description: this.newExampleDescription().trim(),
         code: this.newExampleCode(),
         language: this.newExampleLanguage(),
-        expectedOutput: this.newExampleExpectedOutput().trim(),
+        expectedOutput: result.stdout,
       }),
     );
     this.newExampleDescription.set('');
     this.newExampleCode.set('');
-    this.newExampleExpectedOutput.set('');
+    this.newExampleResult.set(null);
     this.showAddExampleForm.set(false);
     this.topic.reload();
   }
@@ -266,14 +342,44 @@ export class TopicEditorPage {
     this.topic.reload();
   }
 
-  // ---- mini-activities ----
-  showAddActivityForm = signal(false);
-  newActivityQuestion = signal('');
-  newActivityType = signal<ActivityType>('QUIZ');
-  newActivityOptions = signal('');
-  newActivityAnswer = signal('');
-  newActivityDifficulty = signal<Difficulty>('BEGINNER');
+  // ---- run code example (verify it actually works before publishing) ----
+  liveExampleCode = signal<Record<string, string>>({});
+  exampleRunning = signal<Record<string, boolean>>({});
+  exampleResults = signal<Record<string, ExecuteCodeResponse | null>>({});
+  private exampleSaveTimers: Record<string, ReturnType<typeof setTimeout>> = {};
 
+  exampleCode(ex: CodeExample): string {
+    return this.liveExampleCode()[ex.id] ?? ex.code;
+  }
+
+  onExampleCodeChange(ex: CodeExample, code: string): void {
+    this.liveExampleCode.update((m) => ({ ...m, [ex.id]: code }));
+    clearTimeout(this.exampleSaveTimers[ex.id]);
+    this.exampleSaveTimers[ex.id] = setTimeout(() => {
+      void this.saveExampleCode(ex.id, code);
+    }, 600);
+  }
+
+  async runExample(ex: CodeExample): Promise<void> {
+    this.exampleRunning.update((m) => ({ ...m, [ex.id]: true }));
+    this.exampleResults.update((m) => ({ ...m, [ex.id]: null }));
+    try {
+      const res = await firstValueFrom(
+        this.api.post<ExecuteCodeResponse>('/execute', { language: ex.language, code: this.exampleCode(ex) }),
+      );
+      this.exampleResults.update((m) => ({ ...m, [ex.id]: res }));
+      if (res.exitCode === 0) await this.saveExampleExpectedOutput(ex.id, res.stdout);
+    } catch {
+      this.exampleResults.update((m) => ({
+        ...m,
+        [ex.id]: { stdout: '', stderr: 'Could not run code right now.', exitCode: 1, runtimeMs: 0 },
+      }));
+    } finally {
+      this.exampleRunning.update((m) => ({ ...m, [ex.id]: false }));
+    }
+  }
+
+  // ---- mini-activities (chapter-level, peer with lessons) ----
   activityPillClasses(type: ActivityType): string {
     switch (type) {
       case 'QUIZ':
@@ -287,30 +393,109 @@ export class TopicEditorPage {
     }
   }
 
-  async addActivity(lessonId: string): Promise<void> {
-    if (!this.newActivityQuestion().trim()) return;
-    await firstValueFrom(
-      this.api.post(`/topics/lessons/${lessonId}/activities`, {
-        question: this.newActivityQuestion().trim(),
-        type: this.newActivityType(),
-        options: this.newActivityOptions()
-          .split(',')
-          .map((o) => o.trim())
-          .filter(Boolean),
-        answer: this.newActivityAnswer().trim(),
-        difficulty: this.newActivityDifficulty(),
+  isCodeActivity(activity: MiniActivity): boolean {
+    return activity.type === 'CODE_CHALLENGE' || activity.type === 'DEBUG';
+  }
+
+  async addActivity(chapterId: string): Promise<void> {
+    const activity = await firstValueFrom(
+      this.api.post<MiniActivity>(`/topics/chapters/${chapterId}/activities`, {
+        type: 'QUIZ',
+        question: 'New question',
+        options: [],
+        answer: '',
+        difficulty: 'BEGINNER',
       }),
     );
-    this.newActivityQuestion.set('');
-    this.newActivityOptions.set('');
-    this.newActivityAnswer.set('');
-    this.showAddActivityForm.set(false);
     this.topic.reload();
+    this.selectItem(chapterId, activity.id, 'activity');
   }
 
   async deleteActivity(activityId: string): Promise<void> {
     await firstValueFrom(this.api.delete(`/topics/activities/${activityId}`));
+    if (this.selectedItemId() === activityId) {
+      this.selectedItemId.set(null);
+      this.selectedItemKind.set(null);
+    }
     this.topic.reload();
+  }
+
+  async saveActivity(activity: MiniActivity, patch: Partial<MiniActivity>): Promise<void> {
+    await firstValueFrom(this.api.patch(`/topics/activities/${activity.id}`, patch));
+    this.topic.reload();
+  }
+
+  addActivityOption(activity: MiniActivity): void {
+    void this.saveActivity(activity, { options: [...activity.options, ''] });
+  }
+
+  saveActivityOption(activity: MiniActivity, index: number, value: string): void {
+    void this.saveActivity(activity, { options: activity.options.map((o, i) => (i === index ? value : o)) });
+  }
+
+  removeActivityOption(activity: MiniActivity, index: number): void {
+    void this.saveActivity(activity, { options: activity.options.filter((_, i) => i !== index) });
+  }
+
+  // ---- activity starter code (live-edited, debounce-saved — same pattern as code examples) ----
+  liveActivityCode = signal<Record<string, string>>({});
+  private activitySaveTimers: Record<string, ReturnType<typeof setTimeout>> = {};
+
+  activityCode(activity: MiniActivity): string {
+    return this.liveActivityCode()[activity.id] ?? activity.starterCode ?? '';
+  }
+
+  onActivityCodeChange(activity: MiniActivity, code: string): void {
+    this.liveActivityCode.update((m) => ({ ...m, [activity.id]: code }));
+    clearTimeout(this.activitySaveTimers[activity.id]);
+    this.activitySaveTimers[activity.id] = setTimeout(() => {
+      void this.saveActivity(activity, { starterCode: code });
+    }, 600);
+  }
+
+  // ---- test cases (CODE_CHALLENGE / DEBUG grading) ----
+  testCaseRunning = signal<Record<string, boolean>>({});
+  testCaseResults = signal<Record<string, ExecuteCodeResponse | null>>({});
+
+  async addTestCase(activityId: string): Promise<void> {
+    await firstValueFrom(this.api.post(`/topics/activities/${activityId}/test-cases`, { stdin: '', expectedOutput: '' }));
+    this.topic.reload();
+  }
+
+  async saveTestCaseStdin(testCaseId: string, stdin: string): Promise<void> {
+    await firstValueFrom(this.api.patch(`/topics/test-cases/${testCaseId}`, { stdin }));
+    this.topic.reload();
+  }
+
+  async deleteTestCase(testCaseId: string): Promise<void> {
+    await firstValueFrom(this.api.delete(`/topics/test-cases/${testCaseId}`));
+    this.topic.reload();
+  }
+
+  async runTestCase(activity: MiniActivity, testCase: ActivityTestCase): Promise<void> {
+    this.testCaseRunning.update((m) => ({ ...m, [testCase.id]: true }));
+    this.testCaseResults.update((m) => ({ ...m, [testCase.id]: null }));
+    try {
+      const res = await firstValueFrom(
+        this.api.post<ExecuteCodeResponse>('/execute', {
+          language: activity.language ?? 'python',
+          code: this.activityCode(activity),
+          stdin: testCase.stdin,
+        }),
+      );
+      this.testCaseResults.update((m) => ({ ...m, [testCase.id]: res }));
+      if (res.exitCode === 0) {
+        await firstValueFrom(this.api.patch(`/topics/test-cases/${testCase.id}`, { expectedOutput: res.stdout }));
+        this.topic.reload();
+      }
+    } catch {
+      this.testCaseResults.update((m) => ({
+        ...m,
+        [testCase.id]: { stdout: '', stderr: 'Could not run code right now.', exitCode: 1, runtimeMs: 0 },
+      }));
+    } finally {
+      this.testCaseRunning.update((m) => ({ ...m, [testCase.id]: false }));
+    }
   }
 
   // ---- chapter assessment ----
@@ -343,6 +528,21 @@ export class TopicEditorPage {
 
   removeQuestion(index: number): void {
     this.assessmentQuestions.update((qs) => qs.filter((_, i) => i !== index));
+  }
+
+  addQuestionOption(questionIndex: number): void {
+    const q = this.assessmentQuestions()[questionIndex];
+    this.updateQuestion(questionIndex, { options: [...q.options, ''] });
+  }
+
+  updateQuestionOption(questionIndex: number, optionIndex: number, value: string): void {
+    const q = this.assessmentQuestions()[questionIndex];
+    this.updateQuestion(questionIndex, { options: q.options.map((o, i) => (i === optionIndex ? value : o)) });
+  }
+
+  removeQuestionOption(questionIndex: number, optionIndex: number): void {
+    const q = this.assessmentQuestions()[questionIndex];
+    this.updateQuestion(questionIndex, { options: q.options.filter((_, i) => i !== optionIndex) });
   }
 
   async saveAssessment(): Promise<void> {

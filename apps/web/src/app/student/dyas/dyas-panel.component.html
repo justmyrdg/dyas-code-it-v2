@@ -1,10 +1,23 @@
-<div class="flex flex-col h-full bg-dyas-ink rounded-2xl overflow-hidden">
+<div class="flex flex-col h-full bg-dyas-ink overflow-hidden" [class]="docked() ? '' : 'rounded-2xl'">
   <div class="flex items-center gap-2.5 px-4 py-3.5 border-b border-[#1f2536]">
     <span class="w-8 h-8 rounded-lg bg-dyas-yellow flex items-center justify-center font-black text-sm text-dyas-ink">D</span>
     <div class="flex flex-col">
       <span class="font-extrabold text-[13px] text-white">Dyas</span>
-      <span class="text-[11px] text-[#8a92a0]">Hints, not answers</span>
+      <span class="flex items-center gap-1 text-[11px] text-dyas-green font-semibold">
+        <span class="w-1.5 h-1.5 rounded-full bg-dyas-green"></span>
+        {{ statusLine() }}
+      </span>
     </div>
+    <button
+      type="button"
+      (click)="toggleSpeakReplies()"
+      [title]="speakReplies() ? 'Voice replies on — click to mute' : 'Voice replies off — click to enable'"
+      class="ml-auto flex items-center gap-1.5 text-[11px] font-bold rounded-full px-3 py-1.5"
+      [class]="speakReplies() ? 'bg-dyas-yellow text-dyas-ink' : 'bg-[#161b2b] text-[#8a92a0] border border-[#2a3244]'"
+    >
+      <app-icon name="mic" [size]="12" />
+      Voice
+    </button>
   </div>
 
   <div class="flex-1 overflow-auto px-4 py-4 flex flex-col gap-3 min-h-[160px]">
@@ -14,13 +27,16 @@
       </p>
     }
     @for (m of messages(); track $index) {
-      <div class="flex" [class]="m.role === 'student' ? 'justify-end' : 'justify-start'">
+      <div class="flex flex-col gap-1" [class]="m.role === 'student' ? 'items-end' : 'items-start'">
         <div
           class="max-w-[85%] rounded-xl px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-line"
           [class]="m.role === 'student' ? 'bg-dyas-blue text-white' : 'bg-[#161b2b] text-[#e6e8ee]'"
         >
           {{ m.content }}
         </div>
+        @if (m.role === 'dyas') {
+          <span class="text-[10px] font-semibold text-[#5b6478] px-1">Socratic hint · not the answer</span>
+        }
       </div>
     }
     @if (sending()) {
@@ -30,11 +46,32 @@
     }
   </div>
 
-  <div class="p-3 border-t border-[#1f2536] flex items-center gap-2">
+  <div class="px-3 pt-2 flex items-center gap-2 flex-wrap">
     <button
       type="button"
+      [disabled]="sending()"
+      (click)="quickAsk('Can you explain this part to me in a different way?')"
+      class="text-[11px] font-bold text-[#aeb6c4] bg-[#161b2b] border border-[#2a3244] rounded-full px-3 py-1.5 disabled:opacity-50"
+    >
+      Explain this line
+    </button>
+    <button
+      type="button"
+      [disabled]="sending()"
+      (click)="quickAsk('I\'m stuck — can you give me a hint without the answer?')"
+      class="text-[11px] font-bold text-[#aeb6c4] bg-[#161b2b] border border-[#2a3244] rounded-full px-3 py-1.5 disabled:opacity-50"
+    >
+      Give me a hint
+    </button>
+  </div>
+
+  <div class="p-3 flex items-center gap-2">
+    <button
+      type="button"
+      [disabled]="!voiceSupported()"
+      [title]="voiceSupported() ? 'Ask by voice' : 'Voice input is not supported in this browser'"
       (click)="toggleListening()"
-      class="w-9 h-9 flex-none rounded-full flex items-center justify-center transition-colors"
+      class="w-9 h-9 flex-none rounded-full flex items-center justify-center transition-colors disabled:opacity-40"
       [class]="listening() ? 'bg-dyas-red text-white animate-pulse' : 'bg-[#161b2b] text-[#8a92a0]'"
     >
       <app-icon name="mic" [size]="16" />
@@ -50,9 +87,10 @@
       type="button"
       [disabled]="sending() || draft().trim().length === 0"
       (click)="send()"
-      class="font-extrabold text-xs text-dyas-ink bg-dyas-yellow px-3.5 py-2.5 rounded-lg disabled:opacity-50"
+      title="Send"
+      class="w-9 h-9 flex-none font-black text-base text-dyas-ink bg-dyas-yellow rounded-lg disabled:opacity-50"
     >
-      Send
+      ↑
     </button>
   </div>
 </div>

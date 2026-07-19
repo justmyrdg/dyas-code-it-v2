@@ -75,6 +75,7 @@
                 [code]="answers()[q.id] ?? q.starterCode ?? ''"
                 [language]="q.language ?? 'python'"
                 (codeChange)="setAnswer(q.id, $event)"
+                (largePaste)="onLargePaste(q.id, $event)"
               />
             </div>
           }
