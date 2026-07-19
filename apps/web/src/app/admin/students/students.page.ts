@@ -4,16 +4,20 @@ import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { IconComponent } from '../../shared/icon.component';
 
-type EnrollmentMonitorStatus = 'ACTIVE' | 'INACTIVE';
+interface StudentClass {
+  teacherName: string;
+  className: string;
+  status: 'ACTIVE' | 'DROPPED' | 'COMPLETED';
+}
 
 interface StudentRow {
   id: string;
-  studentId: string;
   name: string;
-  teacherName: string;
-  className: string;
-  enrolledAt: string;
-  status: EnrollmentMonitorStatus;
+  email: string;
+  avatarUrl: string | null;
+  createdAt: string;
+  enrolled: boolean;
+  classes: StudentClass[];
 }
 
 interface StudentsResponse {
@@ -56,14 +60,6 @@ export class AdminStudentsPage {
     let hash = 0;
     for (const ch of id) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
     return AVATAR_COLORS[hash % AVATAR_COLORS.length];
-  }
-
-  statusLabel(status: EnrollmentMonitorStatus): string {
-    return status === 'ACTIVE' ? 'Active' : 'Inactive';
-  }
-
-  statusClasses(status: EnrollmentMonitorStatus): string {
-    return status === 'ACTIVE' ? 'text-dyas-green' : 'text-[#B8860B]';
   }
 
   formatDate(iso: string): string {

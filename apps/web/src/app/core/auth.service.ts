@@ -33,6 +33,16 @@ export class AuthService {
     await this.refresh();
   }
 
+  async register(input: { name: string; email: string; password: string; role: 'STUDENT' | 'TEACHER' }): Promise<void> {
+    await firstValueFrom(this.api.post('/auth/register', input));
+    await this.refresh();
+  }
+
+  async login(input: { email: string; password: string }): Promise<void> {
+    await firstValueFrom(this.api.post('/auth/login', input));
+    await this.refresh();
+  }
+
   async logout(): Promise<void> {
     await firstValueFrom(this.api.post('/auth/logout'));
     this.state.update((s) => ({ ...s, user: null }));

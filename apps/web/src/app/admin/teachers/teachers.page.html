@@ -7,7 +7,9 @@
       }
     </div>
 
-    <label class="flex items-center gap-2 bg-white border border-dyas-border rounded-xl px-3.5 py-2.5 w-full sm:w-72">
+    <label
+      class="flex items-center gap-2 bg-white border border-dyas-border rounded-xl px-3.5 py-2.5 w-full sm:w-72"
+    >
       <app-icon name="search" [size]="15" class="text-dyas-muted" />
       <input
         [ngModel]="search()"
@@ -19,43 +21,87 @@
   </div>
 
   <div class="bg-white border border-dyas-border rounded-2xl overflow-hidden overflow-x-auto">
-    <table class="w-full text-sm border-collapse min-w-[640px]">
+    <table class="w-full text-sm border-collapse min-w-225">
       <thead>
         <tr class="border-b border-dyas-border">
-          <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">Teacher</th>
-          <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">Plan</th>
-          <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">Classes</th>
-          <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">Students</th>
-          <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">Status</th>
+          <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">
+            Teacher
+          </th>
+          <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">
+            Email
+          </th>
+          <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">
+            Sign-in method
+          </th>
+          <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">
+            Joined
+          </th>
+          <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">
+            Plan
+          </th>
+          <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">
+            Classes
+          </th>
+          <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">
+            Students
+          </th>
+          <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">
+            Status
+          </th>
         </tr>
       </thead>
       <tbody>
         @if (data.isLoading()) {
-          <tr><td colspan="5" class="px-5 py-6 text-sm text-dyas-muted">Loading…</td></tr>
+          <tr>
+            <td colspan="8" class="px-5 py-6 text-sm text-dyas-muted">Loading…</td>
+          </tr>
         } @else if (data.value(); as d) {
           @for (t of d.teachers; track t.id) {
             <tr class="border-b border-dyas-border last:border-b-0">
               <td class="px-5 py-3.5">
                 <div class="flex items-center gap-3">
-                  <span class="w-8 h-8 flex-none rounded-lg text-white flex items-center justify-center font-extrabold text-[11px]" [class]="avatarColor(t.id)">
-                    {{ initials(t.name) }}
-                  </span>
+                  @if (t.avatarUrl) {
+                    <img
+                      [src]="t.avatarUrl"
+                      alt=""
+                      class="w-8 h-8 flex-none rounded-lg object-cover"
+                    />
+                  } @else {
+                    <span
+                      class="w-8 h-8 flex-none rounded-lg text-white flex items-center justify-center font-extrabold text-[11px]"
+                      [class]="avatarColor(t.id)"
+                    >
+                      {{ initials(t.name) }}
+                    </span>
+                  }
                   <span class="font-bold">{{ t.name }}</span>
                 </div>
               </td>
+              <td class="px-5 py-3.5 text-dyas-muted">{{ t.email }}</td>
+              <td class="px-5 py-3.5 text-dyas-muted">{{ providerLabel(t.provider) }}</td>
+              <td class="px-5 py-3.5 text-dyas-muted whitespace-nowrap">
+                {{ t.createdAt | date: 'MMM d, y' }}
+              </td>
               <td class="px-5 py-3.5">
-                <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full" [class]="planClasses(t.plan)">
+                <span
+                  class="text-[11px] font-extrabold px-2.5 py-1 rounded-full"
+                  [class]="planClasses(t.plan)"
+                >
                   {{ t.plan === 'PREMIUM' ? 'Premium' : 'Free' }}
                 </span>
               </td>
               <td class="px-5 py-3.5 font-semibold">{{ t.classCount }}</td>
               <td class="px-5 py-3.5 font-semibold text-dyas-blue">{{ t.studentCount }}</td>
               <td class="px-5 py-3.5">
-                <span class="text-xs font-bold" [class]="statusClasses(t.status)">{{ statusLabel(t.status) }}</span>
+                <span class="text-xs font-bold" [class]="statusClasses(t.status)">{{
+                  statusLabel(t.status)
+                }}</span>
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="5" class="px-5 py-6 text-sm text-dyas-muted">No teachers found.</td></tr>
+            <tr>
+              <td colspan="8" class="px-5 py-6 text-sm text-dyas-muted">No teachers found.</td>
+            </tr>
           }
         }
       </tbody>

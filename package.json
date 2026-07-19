@@ -7,10 +7,11 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "npm-run-all --parallel dev:api dev:web",
+    "dev": "npm-run-all --parallel dev:api dev:web dev:marketing",
     "dev:api": "npm run dev -w @dyascodeit/api",
     "dev:web": "npm run start -w web",
-    "build": "npm run build -w @dyascodeit/shared && npm run build -w @dyascodeit/api && npm run build -w web",
+    "dev:marketing": "npm run start -w marketing",
+    "build": "npm run build -w @dyascodeit/shared && npm run build -w @dyascodeit/api && npm run build -w web && npm run build -w marketing",
     "db:migrate": "npm run db:migrate -w @dyascodeit/api",
     "db:seed": "npm run db:seed -w @dyascodeit/api"
   },

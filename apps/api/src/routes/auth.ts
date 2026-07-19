@@ -3,6 +3,7 @@ import type { AuthStatusResponse } from '@dyascodeit/shared';
 import { env } from '../env.js';
 import { prisma } from '../prisma.js';
 import { COOKIE_NAME, requireAuth, sessionCookieOptions, signSession } from '../auth/jwt.js';
+import { hashPassword, verifyPassword } from '../passwords.js';
 
 export const authRouter = Router();
 
@@ -58,6 +59,56 @@ authRouter.get('/me', async (req, res) => {
 authRouter.post('/logout', (_req, res) => {
   res.clearCookie(COOKIE_NAME, { path: '/' });
   res.json({ ok: true });
+});
+
+// ---------- email + password ----------
+
+authRouter.post('/register', async (req, res) => {
+  const { name, email, password, role } = req.body as {
+    name?: string;
+    email?: string;
+    password?: string;
+    role?: 'STUDENT' | 'TEACHER';
+  };
+  if (!name?.trim() || !email?.trim() || !password) {
+    return res.status(400).json({ error: 'Name, email, and password are required' });
+  }
+  if (password.length < 8) {
+    return res.status(400).json({ error: 'Password must be at least 8 characters' });
+  }
+  const normalizedEmail = email.trim().toLowerCase();
+  const existing = await prisma.user.findUnique({ where: { email: normalizedEmail } });
+  if (existing) return res.status(409).json({ error: 'An account with this email already exists' });
+
+  const passwordHash = await hashPassword(password);
+  const user = await prisma.user.create({
+    data: {
+      name: name.trim(),
+      email: normalizedEmail,
+      passwordHash,
+      provider: 'PASSWORD',
+      role: role === 'TEACHER' ? 'TEACHER' : 'STUDENT',
+    },
+  });
+  res.cookie(COOKIE_NAME, signSession(user.id), sessionCookieOptions());
+  const { passwordHash: _passwordHash, ...safeUser } = user;
+  res.status(201).json({ ok: true, user: safeUser });
+});
+
+authRouter.post('/login', async (req, res) => {
+  const { email, password } = req.body as { email?: string; password?: string };
+  if (!email?.trim() || !password) return res.status(400).json({ error: 'Email and password are required' });
+
+  const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
+  if (!user || user.provider !== 'PASSWORD' || !user.passwordHash) {
+    return res.status(401).json({ error: 'Incorrect email or password' });
+  }
+  const valid = await verifyPassword(password, user.passwordHash);
+  if (!valid) return res.status(401).json({ error: 'Incorrect email or password' });
+
+  res.cookie(COOKIE_NAME, signSession(user.id), sessionCookieOptions());
+  const { passwordHash: _passwordHash, ...safeUser } = user;
+  res.json({ ok: true, user: safeUser });
 });
 
 // ---------- dev login (no OAuth keys needed) ----------

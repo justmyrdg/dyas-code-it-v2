@@ -1,0 +1,32 @@
+<div class="p-6 lg:p-8 flex flex-col gap-6">
+  <h1 class="m-0 font-black text-2xl tracking-tight">Badges</h1>
+
+  @if (badges.isLoading()) {
+    <p class="text-sm text-dyas-muted">Loading…</p>
+  } @else if (badges.value(); as list) {
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      @for (b of list; track b.key) {
+        <div
+          class="border rounded-2xl p-5 flex items-start gap-3.5"
+          [class]="b.earned ? 'bg-white border-dyas-border' : 'bg-dyas-surface border-dyas-border opacity-60'"
+        >
+          <span
+            class="w-11 h-11 flex-none rounded-xl flex items-center justify-center"
+            [class]="b.earned ? 'bg-dyas-yellow/25 text-dyas-ink' : 'bg-white text-dyas-muted'"
+          >
+            <app-icon [name]="b.icon" [size]="20" />
+          </span>
+          <div class="flex flex-col gap-1">
+            <span class="font-extrabold text-sm">{{ b.name }}</span>
+            <span class="text-xs text-dyas-muted">{{ b.description }}</span>
+            @if (b.earned && b.earnedAt) {
+              <span class="text-[11px] font-bold text-dyas-green mt-1">Earned {{ b.earnedAt | date: 'mediumDate' }}</span>
+            } @else {
+              <span class="text-[11px] font-bold text-dyas-muted mt-1">Not yet earned</span>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

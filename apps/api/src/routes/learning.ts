@@ -2,6 +2,10 @@ import { Router } from 'express';
 import { ASSESSMENT_PASSING_SCORE_DEFAULT } from '@dyascodeit/shared';
 import { prisma } from '../prisma.js';
 import { requireAuth, requireRole } from '../auth/jwt.js';
+import { signCertificate, verifyCertificateSignature, certificateQrDataUrl } from '../certificates.js';
+import { evaluateAndAwardBadges, ensureBadgeCatalogSeeded } from '../badges.js';
+import { checkSubmissionForSimilarity, recordIntegrityEvents } from '../integrity.js';
+import { runCode } from './execute.js';
 
 export const learningRouter = Router();
 
@@ -70,7 +74,13 @@ learningRouter.get('/dashboard', requireAuth, requireRole('STUDENT'), async (req
   const avgScorePct = latestScores.length
     ? Math.round(latestScores.reduce((sum, v) => sum + v.score, 0) / latestScores.length)
     : null;
-  const badges = latestScores.filter((v) => v.status === 'PASSED').length;
+  const badges = await prisma.studentBadge.count({ where: { studentId } });
+  const recentBadges = await prisma.studentBadge.findMany({
+    where: { studentId },
+    include: { badge: true },
+    orderBy: { earnedAt: 'desc' },
+    take: 6,
+  });
 
   const recentProgress = await prisma.lessonProgress.findMany({
     where: { studentId },
@@ -135,6 +145,7 @@ learningRouter.get('/dashboard', requireAuth, requireRole('STUDENT'), async (req
     lessonsTotal,
     avgScorePct,
     badges,
+    recentBadges: recentBadges.map((b) => ({ key: b.badge.key, name: b.badge.name, icon: b.badge.icon, earnedAt: b.earnedAt })),
     streakDays,
     continueLesson,
     classes,
@@ -151,7 +162,26 @@ learningRouter.post('/classes/:classId/lessons/:lessonId/complete', requireAuth,
     update: { completed: true, lastAccessedAt: new Date() },
     create: { studentId: req.user!.id, classId, lessonId, completed: true },
   });
+  await evaluateAndAwardBadges(req.user!.id);
   res.json(progress);
+});
+
+// ---------- Badges ----------
+
+learningRouter.get('/badges', requireAuth, requireRole('STUDENT'), async (req, res) => {
+  await ensureBadgeCatalogSeeded();
+  const [catalog, earned] = await Promise.all([
+    prisma.badge.findMany({ orderBy: { threshold: 'asc' } }),
+    prisma.studentBadge.findMany({ where: { studentId: req.user!.id } }),
+  ]);
+  const earnedByBadgeId = new Map(earned.map((e) => [e.badgeId, e.earnedAt]));
+  res.json(
+    catalog.map((b) => ({
+      ...b,
+      earned: earnedByBadgeId.has(b.id),
+      earnedAt: earnedByBadgeId.get(b.id) ?? null,
+    })),
+  );
 });
 
 learningRouter.get('/classes/:classId/progress', requireAuth, requireRole('STUDENT'), async (req, res) => {
@@ -161,21 +191,94 @@ learningRouter.get('/classes/:classId/progress', requireAuth, requireRole('STUDE
   res.json(progress);
 });
 
+/** Activity ids this student has answered correctly at least once in this class — used to gate sequential unlock. */
+learningRouter.get('/classes/:classId/activity-progress', requireAuth, requireRole('STUDENT'), async (req, res) => {
+  const rows = await prisma.activitySubmission.findMany({
+    where: { studentId: req.user!.id, classId: String(req.params.classId), correct: true },
+    select: { activityId: true },
+    distinct: ['activityId'],
+  });
+  res.json(rows.map((r) => r.activityId));
+});
+
+/** Assessment ids this student has passed in this class — used to gate sequential unlock into the next chapter. */
+learningRouter.get('/classes/:classId/assessment-progress', requireAuth, requireRole('STUDENT'), async (req, res) => {
+  const rows = await prisma.assessmentSubmission.findMany({
+    where: { studentId: req.user!.id, classId: String(req.params.classId), status: 'PASSED' },
+    select: { assessmentId: true },
+    distinct: ['assessmentId'],
+  });
+  res.json(rows.map((r) => r.assessmentId));
+});
+
+/** Where this student should land when opening the class: the first lesson they haven't completed. */
+learningRouter.get('/classes/:classId/resume', requireAuth, requireRole('STUDENT'), async (req, res) => {
+  const classId = String(req.params.classId);
+  const classRoom = await prisma.classRoom.findUnique({ where: { id: classId } });
+  if (!classRoom) return res.status(404).json({ error: 'Class not found' });
+
+  const [lessons, completed] = await Promise.all([
+    prisma.lesson.findMany({
+      where: { chapter: { topicId: classRoom.topicId } },
+      orderBy: [{ chapter: { order: 'asc' } }, { order: 'asc' }],
+      select: { id: true },
+    }),
+    prisma.lessonProgress
+      .findMany({ where: { studentId: req.user!.id, classId, completed: true }, select: { lessonId: true } })
+      .then((rows) => new Set(rows.map((r) => r.lessonId))),
+  ]);
+
+  const next = lessons.find((l) => !completed.has(l.id)) ?? lessons[0] ?? null;
+  res.json({ lessonId: next?.id ?? null });
+});
+
 // ---------- Mini-activity submissions ----------
 
 learningRouter.post('/activities/:activityId/submit', requireAuth, requireRole('STUDENT'), async (req, res) => {
-  const { classId, answer } = req.body as { classId: string; answer: string };
-  const activity = await prisma.miniActivity.findUnique({ where: { id: String(req.params.activityId) } });
+  const { classId, answer, code } = req.body as { classId: string; answer?: string; code?: string };
+  const activity = await prisma.miniActivity.findUnique({
+    where: { id: String(req.params.activityId) },
+    include: { testCases: { orderBy: { order: 'asc' } } },
+  });
   if (!activity) return res.status(404).json({ error: 'Activity not found' });
 
   const priorAttempts = await prisma.activitySubmission.count({
     where: { activityId: activity.id, studentId: req.user!.id, classId },
   });
-  const correct = answer.trim().toLowerCase() === activity.answer.trim().toLowerCase();
+
+  const isCodeType = activity.type === 'CODE_CHALLENGE' || activity.type === 'DEBUG';
+  let correct: boolean;
+  let testResults: { passed: boolean; stdout: string; stderr: string }[] | undefined;
+  let storedAnswer: string;
+
+  if (isCodeType) {
+    storedAnswer = code ?? '';
+    testResults = await Promise.all(
+      activity.testCases.map(async (tc) => {
+        try {
+          const res = await runCode(activity.language ?? 'python', storedAnswer, tc.stdin);
+          return { passed: res.exitCode === 0 && res.stdout.trim() === tc.expectedOutput.trim(), stdout: res.stdout, stderr: res.stderr };
+        } catch {
+          return { passed: false, stdout: '', stderr: 'Could not run code right now.' };
+        }
+      }),
+    );
+    correct = testResults.length > 0 && testResults.every((r) => r.passed);
+  } else {
+    storedAnswer = answer ?? '';
+    correct = storedAnswer.trim().toLowerCase() === activity.answer.trim().toLowerCase();
+  }
+
   await prisma.activitySubmission.create({
-    data: { activityId: activity.id, studentId: req.user!.id, classId, attempt: priorAttempts + 1, answer, correct },
+    data: { activityId: activity.id, studentId: req.user!.id, classId, attempt: priorAttempts + 1, answer: storedAnswer, correct },
   });
-  res.json({ correct, attempt: priorAttempts + 1, expected: correct ? undefined : activity.answer });
+  if (correct) await evaluateAndAwardBadges(req.user!.id);
+  res.json({
+    correct,
+    attempt: priorAttempts + 1,
+    expected: !isCodeType && !correct ? activity.answer : undefined,
+    testResults,
+  });
 });
 
 // ---------- Chapter assessments ----------
@@ -205,7 +308,11 @@ learningRouter.get('/assessments/:assessmentId', requireAuth, requireRole('STUDE
 });
 
 learningRouter.post('/assessments/:assessmentId/submit', requireAuth, requireRole('STUDENT'), async (req, res) => {
-  const { classId, answers } = req.body as { classId: string; answers: { questionId: string; answer: string }[] };
+  const { classId, answers, integrityEvents } = req.body as {
+    classId: string;
+    answers: { questionId: string; answer: string }[];
+    integrityEvents?: { type: string; detail?: string }[];
+  };
   const assessment = await prisma.chapterAssessment.findUnique({ where: { id: String(req.params.assessmentId) } });
   if (!assessment) return res.status(404).json({ error: 'Assessment not found' });
 
@@ -236,6 +343,14 @@ learningRouter.post('/assessments/:assessmentId/submit', requireAuth, requireRol
   const pctScore = total > 0 ? Math.round((earned / total) * 100) : 0;
   const status = needsManualGrading ? 'PENDING' : pctScore >= passing ? 'PASSED' : 'FAILED';
 
+  const codeQuestionIds = new Set(questions.filter((q) => q.kind === 'CODE').map((q) => q.id));
+  const { similarityScore, flagged } = await checkSubmissionForSimilarity(
+    assessment.id,
+    req.user!.id,
+    answers,
+    codeQuestionIds,
+  );
+
   const submission = await prisma.assessmentSubmission.create({
     data: {
       assessmentId: assessment.id,
@@ -245,8 +360,12 @@ learningRouter.post('/assessments/:assessmentId/submit', requireAuth, requireRol
       answers: graded,
       score: needsManualGrading ? null : pctScore,
       status,
+      similarityScore: codeQuestionIds.size > 0 ? similarityScore : null,
+      similarityFlag: flagged,
     },
   });
+  await recordIntegrityEvents(submission.id, integrityEvents);
+  if (status === 'PASSED') await evaluateAndAwardBadges(req.user!.id);
   res.status(201).json(submission);
 });
 
@@ -257,7 +376,7 @@ learningRouter.get('/classes/:classId/grading-queue', requireAuth, requireRole('
   if (!classRoom || classRoom.teacherId !== req.user!.id) return res.status(403).json({ error: 'Forbidden' });
   const submissions = await prisma.assessmentSubmission.findMany({
     where: { classId: String(req.params.classId), status: 'PENDING' },
-    include: { student: true, assessment: true },
+    include: { student: true, assessment: true, integrityEvents: true },
     orderBy: { submittedAt: 'asc' },
   });
   res.json(submissions);
@@ -283,16 +402,18 @@ learningRouter.post('/assessment-submissions/:submissionId/grade', requireAuth, 
   const pctScore = total > 0 ? Math.round((earned / total) * 100) : 0;
   const passing = assessment?.passingScore ?? ASSESSMENT_PASSING_SCORE_DEFAULT;
 
+  const passed = pctScore >= passing;
   const updated = await prisma.assessmentSubmission.update({
     where: { id: submission.id },
     data: {
       answers: merged,
       score: pctScore,
-      status: pctScore >= passing ? 'PASSED' : 'FAILED',
+      status: passed ? 'PASSED' : 'FAILED',
       feedback: feedback ?? null,
       gradedAt: new Date(),
     },
   });
+  if (passed) await evaluateAndAwardBadges(submission.studentId);
   res.json(updated);
 });
 
@@ -304,7 +425,10 @@ learningRouter.get('/certificates/mine', requireAuth, requireRole('STUDENT'), as
     include: { topic: true, classRoom: { include: { teacher: true } } },
     orderBy: { issuedAt: 'desc' },
   });
-  res.json(certs);
+  const withQr = await Promise.all(
+    certs.map(async (cert) => ({ ...cert, qrDataUrl: await certificateQrDataUrl(cert.code) })),
+  );
+  res.json(withQr);
 });
 
 learningRouter.post('/classes/:classId/certificate', requireAuth, requireRole('STUDENT'), async (req, res) => {
@@ -314,10 +438,13 @@ learningRouter.post('/classes/:classId/certificate', requireAuth, requireRole('S
   const existing = await prisma.certificate.findUnique({
     where: { studentId_classId: { studentId: req.user!.id, classId: String(req.params.classId) } },
   });
-  if (existing) return res.json(existing);
+  if (existing) {
+    return res.json({ ...existing, qrDataUrl: await certificateQrDataUrl(existing.code) });
+  }
 
   const code = `CERT-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
-  const verificationHash = Buffer.from(`${req.user!.id}:${classRoom.id}:${code}`).toString('base64url');
+  const issuedAt = new Date();
+  const verificationHash = signCertificate(req.user!.id, classRoom.id, code, issuedAt);
   const cert = await prisma.certificate.create({
     data: {
       studentId: req.user!.id,
@@ -325,9 +452,10 @@ learningRouter.post('/classes/:classId/certificate', requireAuth, requireRole('S
       topicId: classRoom.topicId,
       code,
       verificationHash,
+      issuedAt,
     },
   });
-  res.status(201).json(cert);
+  res.status(201).json({ ...cert, qrDataUrl: await certificateQrDataUrl(cert.code) });
 });
 
 // Public verification — no auth required
@@ -338,6 +466,16 @@ certVerifyRouter.get('/:code', async (req, res) => {
     include: { student: true, topic: true, classRoom: { include: { teacher: true } } },
   });
   if (!cert || cert.status !== 'ACTIVE') return res.json({ valid: false });
+
+  const signatureValid = verifyCertificateSignature(
+    cert.studentId,
+    cert.classId,
+    cert.code,
+    cert.issuedAt,
+    cert.verificationHash,
+  );
+  if (!signatureValid) return res.json({ valid: false, reason: 'signature-mismatch' });
+
   res.json({
     valid: true,
     studentName: cert.student.name,

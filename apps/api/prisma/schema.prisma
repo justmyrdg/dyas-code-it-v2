@@ -17,6 +17,7 @@ enum OAuthProvider {
   GITHUB
   GOOGLE
   DEV
+  PASSWORD
 }
 
 enum TopicStatus {
@@ -86,6 +87,19 @@ enum DyasContextType {
   GENERAL
 }
 
+enum BadgeCriteria {
+  LESSONS_COMPLETED
+  ASSESSMENTS_PASSED
+  STREAK_DAYS
+  PROJECTS_CREATED
+  CHALLENGES_COMPLETED
+}
+
+enum IntegrityEventType {
+  FOCUS_LOST
+  LARGE_PASTE
+}
+
 model User {
   id         String        @id @default(cuid())
   role       UserRole      @default(STUDENT)
@@ -94,17 +108,21 @@ model User {
   avatarUrl  String?
   provider   OAuthProvider
   providerId String?
+  /// scrypt hash ("salt:hash" hex), set only for provider = PASSWORD
+  passwordHash String?
   createdAt  DateTime      @default(now())
 
-  classes        ClassRoom[]            @relation("TeacherClasses")
-  enrollments    Enrollment[]
-  progress       LessonProgress[]
-  activitySubs   ActivitySubmission[]
-  assessmentSubs AssessmentSubmission[]
-  subscription   TeacherSubscription?
-  certificates   Certificate[]
-  projects       PracticeProject[]
-  conversations  DyasConversation[]
+  classes           ClassRoom[]            @relation("TeacherClasses")
+  enrollments       Enrollment[]
+  progress          LessonProgress[]
+  activitySubs      ActivitySubmission[]
+  assessmentSubs    AssessmentSubmission[]
+  subscription      TeacherSubscription?
+  certificates      Certificate[]
+  projects          PracticeProject[]
+  conversations     DyasConversation[]
+  badges            StudentBadge[]
+  challengeAttempts ChallengeAttempt[]
 
   @@unique([provider, providerId])
 }
@@ -132,6 +150,7 @@ model Chapter {
 
   topic      Topic              @relation(fields: [topicId], references: [id], onDelete: Cascade)
   lessons    Lesson[]
+  activities MiniActivity[]
   assessment ChapterAssessment?
 }
 
@@ -146,7 +165,6 @@ model Lesson {
 
   chapter      Chapter          @relation(fields: [chapterId], references: [id], onDelete: Cascade)
   codeExamples CodeExample[]
-  activities   MiniActivity[]
   progress     LessonProgress[]
 }
 
@@ -164,7 +182,7 @@ model CodeExample {
 
 model MiniActivity {
   id          String       @id @default(cuid())
-  lessonId    String
+  chapterId   String
   type        ActivityType @default(QUIZ)
   question    String
   options     String[]     @default([])
@@ -174,8 +192,19 @@ model MiniActivity {
   difficulty  Difficulty   @default(BEGINNER)
   order       Int          @default(0)
 
-  lesson      Lesson               @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  chapter     Chapter               @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  testCases   ActivityTestCase[]
   submissions ActivitySubmission[]
+}
+
+model ActivityTestCase {
+  id             String @id @default(cuid())
+  activityId     String
+  stdin          String @default("")
+  expectedOutput String @default("")
+  order          Int    @default(0)
+
+  activity MiniActivity @relation(fields: [activityId], references: [id], onDelete: Cascade)
 }
 
 model ChapterAssessment {
@@ -256,22 +285,36 @@ model ActivitySubmission {
 }
 
 model AssessmentSubmission {
-  id           String           @id @default(cuid())
-  studentId    String
-  assessmentId String
-  classId      String
-  attempt      Int              @default(1)
+  id              String           @id @default(cuid())
+  studentId       String
+  assessmentId    String
+  classId         String
+  attempt         Int              @default(1)
   /// AssessmentAnswer[] JSON
-  answers      Json             @default("[]")
-  score        Int?
-  status       SubmissionStatus @default(PENDING)
-  feedback     String?
-  submittedAt  DateTime         @default(now())
-  gradedAt     DateTime?
+  answers         Json             @default("[]")
+  score           Int?
+  status          SubmissionStatus @default(PENDING)
+  feedback        String?
+  submittedAt     DateTime         @default(now())
+  gradedAt        DateTime?
+  /// Highest token-overlap similarity (0-100) found against another student's submission to the same assessment.
+  similarityScore Int?
+  similarityFlag  Boolean          @default(false)
 
-  student    User              @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  assessment ChapterAssessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
-  classRoom  ClassRoom         @relation(fields: [classId], references: [id], onDelete: Cascade)
+  student         User                       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  assessment      ChapterAssessment          @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  classRoom       ClassRoom                  @relation(fields: [classId], references: [id], onDelete: Cascade)
+  integrityEvents AssessmentIntegrityEvent[]
+}
+
+model AssessmentIntegrityEvent {
+  id           String             @id @default(cuid())
+  submissionId String
+  type         IntegrityEventType
+  detail       String             @default("")
+  occurredAt   DateTime           @default(now())
+
+  submission AssessmentSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
 }
 
 model Announcement {
@@ -309,6 +352,21 @@ model PlatformSettings {
   updatedAt           DateTime @updatedAt
 }
 
+model NewsletterSubscriber {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  subscribedAt   DateTime  @default(now())
+  unsubscribedAt DateTime?
+}
+
+model NewsletterAnnouncement {
+  id             String   @id @default(cuid())
+  subject        String
+  body           String
+  sentAt         DateTime @default(now())
+  recipientCount Int      @default(0)
+}
+
 model Certificate {
   id               String            @id @default(cuid())
   studentId        String
@@ -333,11 +391,79 @@ model PracticeProject {
   description String            @default("")
   language    String            @default("python")
   visibility  ProjectVisibility @default(PRIVATE)
+  challengeId String?
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
 
-  student  User             @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  versions ProjectVersion[]
+  student   User             @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  versions  ProjectVersion[]
+  challenge Challenge?       @relation(fields: [challengeId], references: [id])
+}
+
+model Challenge {
+  id           String     @id @default(cuid())
+  title        String
+  description  String     @default("")
+  difficulty   Difficulty @default(BEGINNER)
+  language     String     @default("python")
+  starterCode  String     @default("")
+  solutionCode String?
+  hints        String[]   @default([])
+  order        Int        @default(0)
+  createdAt    DateTime   @default(now())
+
+  projects  PracticeProject[]
+  attempts  ChallengeAttempt[]
+  testCases ChallengeTestCase[]
+}
+
+model ChallengeTestCase {
+  id             String @id @default(cuid())
+  challengeId    String
+  stdin          String @default("")
+  expectedOutput String @default("")
+  order          Int    @default(0)
+
+  challenge Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+}
+
+model ChallengeAttempt {
+  id          String    @id @default(cuid())
+  studentId   String
+  challengeId String
+  hintsUsed   Int       @default(0)
+  completed   Boolean   @default(false)
+  completedAt DateTime?
+  startedAt   DateTime  @default(now())
+
+  student   User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  challenge Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, challengeId])
+}
+
+model Badge {
+  id          String        @id @default(cuid())
+  key         String        @unique
+  name        String
+  description String        @default("")
+  icon        String        @default("badge")
+  criteria    BadgeCriteria
+  threshold   Int           @default(1)
+
+  earnedBy StudentBadge[]
+}
+
+model StudentBadge {
+  id        String   @id @default(cuid())
+  studentId String
+  badgeId   String
+  earnedAt  DateTime @default(now())
+
+  student User  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  badge   Badge @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, badgeId])
 }
 
 model ProjectVersion {

@@ -1,0 +1,41 @@
+<app-public-page
+  eyebrow="Support"
+  title="How can we help?"
+  subtitle="Search our docs or reach out — most questions get answered within a day."
+>
+  <!-- CONTACT OPTIONS -->
+  <section class="px-5 sm:px-8 lg:px-16 py-16">
+    <div class="max-w-5xl mx-auto grid sm:grid-cols-3 gap-5">
+      @for (card of cards; track card.title) {
+        <div class="border border-dyas-border rounded-2xl p-6 flex flex-col gap-3">
+          <span class="w-10 h-10 rounded-xl flex items-center justify-center" [class]="card.bg + ' ' + card.fg">
+            <app-icon [name]="card.icon" [size]="18" />
+          </span>
+          <span class="font-extrabold text-base text-dyas-ink">{{ card.title }}</span>
+          @if (card.link) {
+            <a [routerLink]="card.link.href" class="text-sm font-bold text-dyas-blue">{{ card.link.label }}</a>
+          } @else {
+            <span class="text-sm text-dyas-muted">{{ card.body }}</span>
+          }
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="bg-dyas-surface px-5 sm:px-8 lg:px-16 py-16 lg:py-20 flex flex-col items-center gap-8">
+    <div class="flex flex-col items-center text-center gap-2">
+      <span class="text-[11px] font-extrabold tracking-wide text-amber-600">FAQ</span>
+      <h2 class="m-0 font-black text-2xl sm:text-3xl tracking-tight text-dyas-ink">Common questions.</h2>
+    </div>
+
+    <div class="w-full max-w-2xl flex flex-col gap-3">
+      @for (item of faqs; track item.q) {
+        <div class="bg-white border border-dyas-border rounded-xl p-5 flex flex-col gap-1">
+          <span class="font-extrabold text-sm text-dyas-ink">{{ item.q }}</span>
+          <span class="text-sm text-dyas-muted">{{ item.a }}</span>
+        </div>
+      }
+    </div>
+  </section>
+</app-public-page>

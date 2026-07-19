@@ -1,0 +1,56 @@
+<div class="p-6 lg:p-8 flex flex-col gap-6">
+  <div class="flex items-center justify-between flex-wrap gap-3">
+    <h1 class="m-0 font-black text-2xl tracking-tight">Guided challenges</h1>
+    <div class="flex items-center gap-1.5">
+      @for (d of difficulties; track d) {
+        <button
+          type="button"
+          (click)="filter.set(d)"
+          class="text-xs font-bold px-3 py-1.5 rounded-full border"
+          [class]="filter() === d ? 'bg-dyas-ink text-white border-dyas-ink' : 'bg-white text-dyas-muted border-dyas-border'"
+        >
+          {{ d === 'ALL' ? 'All' : d[0] + d.slice(1).toLowerCase() }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (challenges.isLoading()) {
+    <p class="text-sm text-dyas-muted">Loading…</p>
+  } @else {
+    @if (filtered().length === 0) {
+      <div class="bg-white border border-dashed border-dyas-border rounded-2xl p-10 text-center text-sm text-dyas-muted">
+        No challenges yet at this difficulty.
+      </div>
+    } @else {
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        @for (c of filtered(); track c.id) {
+          <div class="bg-white border border-dyas-border rounded-2xl p-4.5 flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-extrabold text-[15px]">{{ c.title }}</span>
+              @if (c.completed) {
+                <app-icon name="check" [size]="16" class="text-dyas-green" />
+              }
+            </div>
+            <span class="text-xs text-dyas-muted line-clamp-3">{{ c.description }}</span>
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-bold px-2 py-1 rounded-full" [class]="difficultyColor(c.difficulty)">{{ c.difficulty }}</span>
+              <span class="font-mono text-[10px] font-bold text-dyas-muted uppercase">{{ c.language }}</span>
+              @if (c.hintsAvailable) {
+                <span class="text-[10px] font-bold text-dyas-muted">{{ c.hintsAvailable }} hints available</span>
+              }
+            </div>
+            <button
+              type="button"
+              [disabled]="starting() === c.id"
+              (click)="start(c)"
+              class="self-start font-extrabold text-xs text-white bg-dyas-red px-4 py-2.5 rounded-xl disabled:opacity-50"
+            >
+              {{ starting() === c.id ? 'Starting…' : c.completed ? 'Practice again' : 'Start challenge' }}
+            </button>
+          </div>
+        }
+      </div>
+    }
+  }
+</div>

@@ -3,7 +3,9 @@
     <!-- top bar -->
     <div class="flex items-center gap-3 px-5 py-3 border-b border-dyas-border bg-white flex-wrap">
       <span class="font-extrabold text-sm">{{ p.title }}</span>
-      <span class="font-mono text-[10px] font-bold text-dyas-muted uppercase">{{ p.language }}</span>
+      <span class="font-mono text-[10px] font-bold text-dyas-muted uppercase">{{
+        p.language
+      }}</span>
       <select
         [ngModel]="p.visibility"
         (ngModelChange)="setVisibility($event)"
@@ -13,17 +15,112 @@
         <option value="SHARED_WITH_TEACHER">Shared with teacher</option>
         <option value="PUBLIC">Public</option>
       </select>
-      <button type="button" (click)="showVersions.set(!showVersions())" class="text-xs font-bold text-dyas-blue px-2">History</button>
-      <button type="button" (click)="remove()" class="text-xs font-bold text-dyas-red px-2">Delete</button>
+      <button
+        type="button"
+        (click)="showVersions.set(!showVersions())"
+        class="text-xs font-bold text-dyas-blue px-2"
+      >
+        History
+      </button>
+      <button type="button" (click)="remove()" class="text-xs font-bold text-dyas-red px-2">
+        Delete
+      </button>
     </div>
 
     <div class="flex-1 flex min-h-0">
       <!-- editor + console -->
       <div class="flex-1 flex flex-col min-w-0">
-        <div class="flex-1 min-h-[240px]">
-          <app-monaco-editor [code]="code()" [language]="p.language" (codeChange)="code.set($event)" />
+        @if (challenge.value(); as c) {
+          <div class="flex-none border-b border-dyas-border bg-[#FFFBEA] p-4 flex flex-col gap-2.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="font-extrabold text-sm">🎯 {{ c.title }}</span>
+              @if (c.completed) {
+                <span
+                  class="text-[11px] font-extrabold text-dyas-green bg-[#E4F7EC] px-2.5 py-1 rounded-full"
+                  >Completed</span
+                >
+              }
+            </div>
+            <p class="m-0 text-xs text-dyas-muted">{{ c.description }}</p>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                [disabled]="hintLoading() || (c.hintsUsed ?? 0) >= (c.hintsAvailable ?? 0)"
+                (click)="requestHint()"
+                class="text-xs font-bold text-dyas-ink bg-white border border-dyas-border px-3 py-1.5 rounded-lg disabled:opacity-50"
+              >
+                {{
+                  hintLoading()
+                    ? 'Thinking…'
+                    : 'Get a hint (' + (c.hintsUsed ?? 0) + '/' + (c.hintsAvailable ?? 0) + ')'
+                }}
+              </button>
+              @if (!c.completed) {
+                <button
+                  type="button"
+                  [disabled]="completing()"
+                  (click)="markComplete()"
+                  class="text-xs font-bold text-white bg-dyas-green px-3 py-1.5 rounded-lg disabled:opacity-50"
+                >
+                  Mark as complete
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  (click)="viewSolution()"
+                  class="text-xs font-bold text-dyas-blue px-3 py-1.5"
+                >
+                  View instructor's solution
+                </button>
+              }
+              @if (c.testCases?.length) {
+                <button
+                  type="button"
+                  [disabled]="testCasesRunning()"
+                  (click)="runTestCases()"
+                  class="text-xs font-bold text-dyas-ink bg-dyas-yellow px-3 py-1.5 rounded-lg disabled:opacity-50"
+                >
+                  {{ testCasesRunning() ? 'Running…' : 'Run tests (' + c.testCases!.length + ')' }}
+                </button>
+              }
+            </div>
+            @if (currentHint()) {
+              <p
+                class="m-0 text-xs font-semibold text-[#8a6d00] bg-white border border-dyas-yellow/40 rounded-lg px-3 py-2"
+              >
+                💡 {{ currentHint() }}
+              </p>
+            }
+            @if (testCaseResults(); as results) {
+              <div class="flex flex-col gap-1">
+                @for (r of results; track $index) {
+                  <div
+                    class="flex items-center gap-2 text-xs font-bold"
+                    [class]="r.passed ? 'text-dyas-green' : 'text-dyas-red'"
+                  >
+                    {{ r.passed ? '✓' : '✗' }} Test {{ $index + 1 }} —
+                    {{ r.passed ? 'passed' : 'failed' }}
+                  </div>
+                }
+              </div>
+            }
+            @if (solutionCode()) {
+              <pre
+                class="m-0 text-[11px] font-mono bg-dyas-ink text-white rounded-lg p-3 overflow-auto max-h-40"
+                >{{ solutionCode() }}</pre>
+            }
+          </div>
+        }
+        <div class="flex-1 min-h-60">
+          <app-monaco-editor
+            [code]="code()"
+            [language]="p.language"
+            (codeChange)="code.set($event)"
+          />
         </div>
-        <div class="flex-none border-t border-dyas-border bg-dyas-ink p-4 h-40 overflow-auto font-mono text-xs whitespace-pre-wrap">
+        <div
+          class="flex-none border-t border-dyas-border bg-dyas-ink p-4 h-40 overflow-auto font-mono text-xs whitespace-pre-wrap"
+        >
           @if (result(); as r) {
             <span class="text-[#c3e88d]">{{ r.stdout || '(no output)' }}</span>
             @if (r.stderr) {
@@ -34,7 +131,12 @@
           }
         </div>
         <div class="flex-none flex items-center gap-2 p-3 border-t border-dyas-border bg-white">
-          <button type="button" [disabled]="running()" (click)="run()" class="font-extrabold text-xs text-white bg-dyas-ink px-4 py-2.5 rounded-lg disabled:opacity-50">
+          <button
+            type="button"
+            [disabled]="running()"
+            (click)="run()"
+            class="font-extrabold text-xs text-white bg-dyas-ink px-4 py-2.5 rounded-lg disabled:opacity-50"
+          >
             {{ running() ? 'Running…' : 'Run ▶' }}
           </button>
           <input
@@ -43,7 +145,12 @@
             placeholder="Version message (optional)"
             class="flex-1 text-xs border border-dyas-border rounded-lg px-3 py-2.5"
           />
-          <button type="button" [disabled]="saving()" (click)="saveVersion()" class="font-extrabold text-xs text-white bg-dyas-blue px-4 py-2.5 rounded-lg disabled:opacity-50">
+          <button
+            type="button"
+            [disabled]="saving()"
+            (click)="saveVersion()"
+            class="font-extrabold text-xs text-white bg-dyas-blue px-4 py-2.5 rounded-lg disabled:opacity-50"
+          >
             {{ saving() ? 'Saving…' : 'Save version' }}
           </button>
         </div>
@@ -51,22 +158,82 @@
 
       <!-- version history -->
       @if (showVersions()) {
-        <aside class="w-72 flex-none border-l border-dyas-border bg-white overflow-auto p-4 flex flex-col gap-2.5">
+        <aside
+          class="w-72 flex-none border-l border-dyas-border bg-white overflow-auto p-4 flex flex-col gap-2.5"
+        >
           <span class="font-extrabold text-xs uppercase text-dyas-muted">Version history</span>
-          @for (v of p.versions; track v.id) {
+          @for (v of p.versions; track v.id; let i = $index) {
             <div class="border border-dyas-border rounded-xl p-3 flex flex-col gap-1.5">
               <div class="flex items-center justify-between">
                 <span class="font-bold text-xs">v{{ v.versionNumber }}</span>
                 <span class="text-[10px] text-dyas-muted">{{ v.createdAt | date: 'short' }}</span>
               </div>
               <span class="text-xs text-dyas-muted">{{ v.message || '—' }}</span>
-              <button type="button" (click)="restore(v)" class="self-start text-[11px] font-bold text-dyas-blue">Restore</button>
+              <div class="flex items-center gap-3">
+                <button
+                  type="button"
+                  (click)="restore(v)"
+                  class="self-start text-[11px] font-bold text-dyas-blue"
+                >
+                  Restore
+                </button>
+                @if (i + 1 < p.versions!.length) {
+                  <button
+                    type="button"
+                    (click)="openDiff(p.versions![i + 1], v)"
+                    class="self-start text-[11px] font-bold text-dyas-muted"
+                  >
+                    Compare vs v{{ p.versions![i + 1].versionNumber }}
+                  </button>
+                }
+              </div>
             </div>
           }
         </aside>
       }
     </div>
   </div>
+
+  @if (showDiff()) {
+    <div
+      class="fixed inset-0 bg-black/40 flex items-center justify-center p-6 z-50"
+      (click)="showDiff.set(false)"
+    >
+      <div
+        class="bg-white rounded-2xl w-full max-w-2xl max-h-[80vh] flex flex-col"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="flex items-center justify-between px-5 py-3.5 border-b border-dyas-border">
+          <span class="font-extrabold text-sm">
+            v{{ compareFrom()?.versionNumber }} → v{{ compareTo()?.versionNumber }}
+          </span>
+          <button
+            type="button"
+            (click)="showDiff.set(false)"
+            class="text-xs font-bold text-dyas-muted"
+          >
+            Close
+          </button>
+        </div>
+        <div class="flex-1 overflow-auto font-mono text-xs">
+          @for (row of diffRows(); track $index) {
+            <div
+              class="px-4 py-0.5 whitespace-pre-wrap"
+              [class]="
+                row.type === 'add'
+                  ? 'bg-[#E4F7EC] text-dyas-green'
+                  : row.type === 'remove'
+                    ? 'bg-[#FFECEC] text-dyas-red'
+                    : 'text-[#5B6472]'
+              "
+            >
+              {{ row.type === 'add' ? '+ ' : row.type === 'remove' ? '- ' : '  ' }}{{ row.text }}
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  }
 } @else if (project.isLoading()) {
   <p class="p-6 text-sm text-dyas-muted">Loading project…</p>
 }

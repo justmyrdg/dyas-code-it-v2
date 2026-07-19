@@ -49,6 +49,7 @@ export interface Chapter {
   description: string;
   order: number;
   lessons?: Lesson[];
+  activities?: MiniActivity[];
   assessment?: ChapterAssessment | null;
 }
 
@@ -61,7 +62,6 @@ export interface Lesson {
   order: number;
   objectives: string[];
   codeExamples?: CodeExample[];
-  activities?: MiniActivity[];
 }
 
 export interface CodeExample {
@@ -76,16 +76,26 @@ export interface CodeExample {
 
 export interface MiniActivity {
   id: string;
-  lessonId: string;
+  chapterId: string;
   type: ActivityType;
   question: string;
   /** QUIZ / FILL_BLANK options; empty for code types */
   options: string[];
-  /** Option index (quiz), expected text, or expected stdout for code types */
+  /** Option index (quiz) or expected text (fill-blank); unused for code types, which grade via testCases */
   answer: string;
   starterCode: string | null;
   language: CodeLanguage | null;
   difficulty: Difficulty;
+  order: number;
+  /** CODE_CHALLENGE/DEBUG only — stdin -> expected stdout pairs the submission is run against */
+  testCases?: ActivityTestCase[];
+}
+
+export interface ActivityTestCase {
+  id: string;
+  activityId: string;
+  stdin: string;
+  expectedOutput: string;
   order: number;
 }
 
@@ -178,6 +188,18 @@ export interface AssessmentSubmission {
   gradedAt: string | null;
   student?: User;
   assessment?: ChapterAssessment;
+  /** Academic integrity signals — advisory only, never used to auto-fail a submission. */
+  similarityScore?: number | null;
+  similarityFlag?: boolean;
+  integrityEvents?: IntegrityEvent[];
+}
+
+export interface IntegrityEvent {
+  id: string;
+  submissionId: string;
+  type: 'FOCUS_LOST' | 'LARGE_PASTE';
+  detail: string;
+  occurredAt: string;
 }
 
 export interface Announcement {
@@ -215,6 +237,8 @@ export interface Certificate {
   student?: User;
   classRoom?: ClassRoom;
   topic?: Topic;
+  /** PNG data URL of the QR code linking to the public verification page — server-generated, not persisted. */
+  qrDataUrl?: string;
 }
 
 // ---------- Practice sandbox ----------
@@ -226,6 +250,7 @@ export interface PracticeProject {
   description: string;
   language: CodeLanguage;
   visibility: ProjectVisibility;
+  challengeId?: string | null;
   createdAt: string;
   updatedAt: string;
   versions?: ProjectVersion[];
@@ -239,6 +264,53 @@ export interface ProjectVersion {
   code: string;
   message: string;
   createdAt: string;
+}
+
+// ---------- Guided challenges ----------
+
+export interface Challenge {
+  id: string;
+  title: string;
+  description: string;
+  difficulty: Difficulty;
+  language: CodeLanguage;
+  starterCode: string;
+  order: number;
+  createdAt: string;
+  /** Admin catalog view only — full hint text and solution, never sent to the student list endpoint. */
+  solutionCode?: string | null;
+  hints?: string[];
+  /** Student list endpoint only — hint count without the text, plus this student's progress. */
+  hintsAvailable?: number;
+  completed?: boolean;
+  hintsUsed?: number;
+  /** stdin -> expected stdout pairs students can run their code against to self-check before marking complete. */
+  testCases?: ChallengeTestCase[];
+}
+
+export interface ChallengeTestCase {
+  id: string;
+  challengeId: string;
+  stdin: string;
+  expectedOutput: string;
+  order: number;
+}
+
+// ---------- Newsletter ----------
+
+export interface NewsletterSubscriber {
+  id: string;
+  email: string;
+  subscribedAt: string;
+  unsubscribedAt: string | null;
+}
+
+export interface NewsletterAnnouncement {
+  id: string;
+  subject: string;
+  body: string;
+  sentAt: string;
+  recipientCount: number;
 }
 
 // ---------- Dyas AI ----------

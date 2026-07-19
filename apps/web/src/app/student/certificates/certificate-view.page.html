@@ -1,0 +1,138 @@
+<div class="p-6 lg:p-8 flex flex-col gap-5">
+  <div class="flex items-center justify-between flex-wrap gap-3 print:hidden">
+    <a routerLink="/student/certificates" class="font-bold text-sm text-dyas-muted"
+      >← Back to certificates</a
+    >
+    @if (cert()) {
+      <button
+        type="button"
+        (click)="print()"
+        class="font-extrabold text-sm text-white bg-dyas-red px-5 py-3 rounded-xl"
+      >
+        Print / Save as PDF
+      </button>
+    }
+  </div>
+
+  @if (loading()) {
+    <p class="text-sm text-dyas-muted">Loading certificate…</p>
+  } @else if (cert(); as c) {
+    <!-- A4 landscape: 297mm × 210mm, landing-page hero theme -->
+    <div class="overflow-x-auto pb-4">
+      <div
+        class="certificate-sheet relative bg-dyas-ink mx-auto shadow-xl flex-none overflow-hidden"
+        style="width: 297mm; height: 210mm"
+      >
+        <!-- landing-style glow blobs -->
+        <div
+          class="pointer-events-none absolute top-[-40mm] right-[-20mm] w-[160mm] h-[160mm] rounded-full opacity-60 blur-xl"
+          style="background: radial-gradient(circle, rgba(27, 71, 224, 0.4), transparent 70%)"
+        ></div>
+        <div
+          class="pointer-events-none absolute bottom-[-50mm] left-[-20mm] w-[150mm] h-[150mm] rounded-full opacity-60 blur-xl"
+          style="background: radial-gradient(circle, rgba(228, 0, 15, 0.3), transparent 70%)"
+        ></div>
+        <div
+          class="pointer-events-none absolute top-1/3 left-1/2 w-[100mm] h-[100mm] rounded-full opacity-30 blur-xl"
+          style="background: radial-gradient(circle, rgba(255, 212, 0, 0.25), transparent 70%)"
+        ></div>
+
+        <!-- frame -->
+        <div
+          class="absolute inset-[8mm] border border-[#2a3244] rounded-2xl pointer-events-none"
+        ></div>
+
+        <div class="absolute inset-[14mm] flex flex-col items-center text-center px-[10mm]">
+          <!-- tri-color logo -->
+          <div class="flex items-center gap-2.5 mt-[2mm]">
+            <span
+              class="w-10 h-10 rounded-xl bg-dyas-red text-white font-black text-xl flex items-center justify-center"
+              >D</span
+            >
+            <span class="font-black text-2xl tracking-tight">
+              <span class="text-dyas-red">Dyas</span><span class="text-[#5B7CFF]">Code</span
+              ><span class="text-white">IT</span>
+            </span>
+          </div>
+
+          <!-- hero-style pill badge -->
+          <span
+            class="mt-[8mm] text-[11px] font-bold tracking-[0.3em] uppercase text-white bg-[#161b2b] border border-[#2a3244] px-5 py-2.5 rounded-full"
+          >
+            🏆 Certificate of Completion
+          </span>
+
+          <span class="mt-[6mm] text-sm text-[#aeb6c4]"
+            >This certificate is proudly presented to</span
+          >
+
+          <span class="mt-[4mm] font-black text-[44px] leading-tight text-white">{{
+            c.student?.name
+          }}</span>
+          <div class="mt-[3mm] flex items-center gap-1.5">
+            <span class="w-[26mm] h-[1.2mm] rounded-full bg-dyas-red"></span>
+            <span class="w-[26mm] h-[1.2mm] rounded-full bg-dyas-yellow"></span>
+            <span class="w-[26mm] h-[1.2mm] rounded-full bg-dyas-blue"></span>
+          </div>
+
+          <span class="mt-[6mm] text-sm text-[#aeb6c4] max-w-[180mm]">
+            leveled up by completing every lesson and passing all assessments of
+          </span>
+          <span class="mt-[2mm] font-extrabold text-[28px] text-dyas-yellow">{{
+            c.topic?.name
+          }}</span>
+          <span class="mt-[2mm] text-sm font-medium text-[#aeb6c4]">
+            {{ c.classRoom?.name }} · Instructor: {{ c.classRoom?.teacher?.name }}
+          </span>
+
+          <span class="mt-[4mm] text-[11px] font-bold tracking-wide uppercase text-[#7d8698]">
+            Learn to code. Play to win.
+          </span>
+
+          <!-- footer row -->
+          <div class="mt-auto mb-[2mm] w-full flex items-end justify-between">
+            <div class="flex flex-col items-start gap-1">
+              <span class="font-bold text-sm text-white">{{ c.issuedAt | date: 'MMMM d, y' }}</span>
+              <div class="w-[50mm] h-px bg-[#2a3244]"></div>
+              <span class="text-[11px] font-semibold text-[#7d8698] uppercase tracking-wide"
+                >Date issued</span
+              >
+            </div>
+
+            <div class="flex flex-col items-center gap-1.5">
+              @if (c.qrDataUrl) {
+                <span class="bg-white rounded-xl p-[2mm]">
+                  <img
+                    [src]="c.qrDataUrl"
+                    alt="Verification QR code"
+                    class="w-[26mm] h-[26mm] block"
+                  />
+                </span>
+              }
+              <span class="font-mono text-[10px] font-bold text-dyas-yellow">{{ c.code }}</span>
+              <span class="text-[9px] text-[#7d8698]">Scan or visit {{ verifyUrl(c.code) }}</span>
+            </div>
+
+            <div class="flex flex-col items-end gap-1">
+              <span class="font-bold text-sm text-white">{{ c.classRoom?.teacher?.name }}</span>
+              <div class="w-[50mm] h-px bg-[#2a3244]"></div>
+              <span class="text-[11px] font-semibold text-[#7d8698] uppercase tracking-wide"
+                >Instructor</span
+              >
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  } @else {
+    <div
+      class="bg-white border border-dashed border-dyas-border rounded-2xl p-10 text-center flex flex-col items-center gap-3"
+    >
+      <app-icon name="certificate" [size]="28" />
+      <p class="m-0 text-sm text-dyas-muted">Certificate not found.</p>
+      <a routerLink="/student/certificates" class="font-bold text-sm text-dyas-blue"
+        >Back to certificates →</a
+      >
+    </div>
+  }
+</div>

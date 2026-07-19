@@ -48,4 +48,15 @@ export class CodeExampleComponent {
     this.code.set(this.example().code);
     this.result.set(null);
   }
+
+  /** Fake filename for the Code Runner header bar, e.g. "variables.py". */
+  filename(): string {
+    const ext: Record<string, string> = { python: 'py', javascript: 'js', typescript: 'ts', cpp: 'cpp', java: 'java' };
+    const slug = (this.example().description || 'example')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .split('-')[0] || 'example';
+    return `${slug}.${ext[this.example().language] ?? 'txt'}`;
+  }
 }

@@ -1,0 +1,347 @@
+<div class="flex flex-col bg-white overflow-x-hidden pt-19">
+  <app-site-header />
+
+  <!-- HERO -->
+  <section
+    class="relative h-screen flex flex-col justify-center bg-dyas-ink px-5 sm:px-8 lg:px-16 py-14 lg:py-20 overflow-hidden"
+  >
+    <div
+      class="pointer-events-none absolute -top-28 -right-14 w-150 h-150 rounded-full opacity-60 blur-xl"
+      style="background: radial-gradient(circle, rgba(27, 71, 224, 0.35), transparent 70%)"
+    ></div>
+    <div
+      class="pointer-events-none absolute -bottom-40 left-1/5 w-125 h-125 rounded-full opacity-60 blur-xl"
+      style="background: radial-gradient(circle, rgba(228, 0, 15, 0.25), transparent 70%)"
+    ></div>
+    <div
+      class="relative w-full max-w-7xl mx-auto flex justify-between flex-wrap gap-12 items-center"
+    >
+      <div class="flex-1 mine-w-75 flex flex-col gap-5">
+        <span
+          class="self-start text-[11px] font-bold tracking-wide text-white bg-[#161b2b] border border-[#2a3244] px-4 py-2 rounded-full"
+          >MEET DYAS, YOUR AI CODING TUTOR</span
+        >
+        <h1 class="m-0 font-black text-4xl sm:text-7xl leading-[1.05] tracking-tight text-white">
+          Learn to code.<br />Play to win.
+        </h1>
+        <p class="m-0 font-medium text-base leading-relaxed text-[#aeb6c4] max-w-md">
+          Runnable lessons and <strong class="text-dyas-yellow">Dyas</strong>, an AI tutor that
+          never gives the answer — it asks the question that gets you unstuck. Plus auto-graded
+          assessments and certificates you can prove.
+        </p>
+        <div class="flex flex-wrap gap-3 mt-2">
+          <a
+            [href]="signinUrl()"
+            class="font-extrabold text-sm text-white bg-dyas-red rounded-xl px-6 py-4"
+            >Start learning free</a
+          >
+          <a
+            [href]="signinUrl()"
+            class="font-extrabold text-sm text-white bg-dyas-blue rounded-xl px-6 py-4"
+            >Teach a class</a
+          >
+        </div>
+        <div class="flex flex-wrap gap-5 mt-1.5 text-xs font-semibold text-[#7d8698]">
+          <span class="flex items-center gap-1"
+            ><app-icon name="check" [size]="14" />Free tier, no card required</span
+          >
+          <span class="flex items-center gap-1"
+            ><app-icon name="check" [size]="14" />Google, GitHub or dev sign-in</span
+          >
+        </div>
+      </div>
+      <div class="flex-1 mine-w-75 max-w-120 relative h-100 hidden sm:block">
+        <div
+          class="absolute top-0 left-0 w-full max-w-100 bg-[#161b2b] border border-[#2a3244] rounded-2xl shadow-2xl"
+        >
+          <div class="flex items-center justify-between px-4 py-3 border-b border-[#2a3244]">
+            <span class="text-xs font-bold text-white">Code Runner</span>
+            <span
+              class="text-[10px] font-bold text-dyas-ink bg-dyas-yellow px-2.5 py-1 rounded-full"
+              >RUN</span
+            >
+          </div>
+          <div class="p-4 font-mono text-xs leading-loose text-[#c3e88d]">
+            &gt; python variables.py<br />
+            <span class="text-[#e6e8ee]">Variables saved</span><br />
+            <span class="text-[#00c46a]">✓ Score: 100%</span>
+          </div>
+        </div>
+        <div class="absolute top-27.5 left-[35%] w-[72%] bg-white rounded-xl shadow-2xl p-4">
+          <span class="font-extrabold text-xs text-dyas-ink">Lesson 1.1</span>
+          <div class="mt-2 font-mono text-[11.5px] leading-relaxed text-[#3a414e]">
+            name = "Dyas"<br />
+            for skill in skills:<br />
+            &nbsp;&nbsp;print(skill)
+          </div>
+        </div>
+        <div class="absolute top-65 left-[20%] w-[78%] bg-dyas-yellow rounded-xl p-4 shadow-2xl">
+          <span class="font-extrabold text-xs text-dyas-ink">Dyas Hint</span>
+          <p class="mt-2 font-semibold text-xs leading-snug text-[#3a2f00]">
+            What condition would prove your loop stops at the right value?
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section
+    id="features"
+    class="bg-dyas-surface px-5 sm:px-8 lg:px-16 py-16 lg:py-20 flex flex-col items-center gap-12"
+  >
+    <div class="flex flex-col items-center gap-3.5 text-center max-w-2xl">
+      <span class="text-xs font-extrabold tracking-wider text-dyas-red">WHY DYASCODEIT</span>
+      <h2 class="m-0 font-black text-3xl sm:text-4xl leading-tight tracking-tight">
+        Every corner of the classroom, covered.
+      </h2>
+      <p class="m-0 font-medium text-sm leading-relaxed text-dyas-muted">
+        From the first lesson to the final certificate — built for students and the teachers who run
+        the classroom.
+      </p>
+    </div>
+
+    <div class="bg-dyas-ink rounded-2xl p-8 flex flex-wrap gap-7 items-center w-full max-w-7xl">
+      <span
+        class="w-14 h-14 flex-none rounded-2xl bg-dyas-yellow text-dyas-ink flex items-center justify-center"
+      >
+        <app-icon name="bolt" [size]="28" [strokeWidth]="2.3" />
+      </span>
+      <div class="flex-1 min-w-70 flex flex-col gap-2">
+        <span class="font-extrabold text-xl text-white"
+          >Say hello to Dyas — your AI coding tutor</span
+        >
+        <span class="font-medium text-sm leading-relaxed text-[#aeb6c4] max-w-lg"
+          >Dyas never just gives the answer. It asks the question that gets you unstuck, walks with
+          you through every lesson, and is available any time.</span
+        >
+      </div>
+      <a
+        [href]="signinUrl()"
+        class="flex-none font-extrabold text-sm text-dyas-ink bg-dyas-yellow px-5 py-3 rounded-lg"
+        >Meet Dyas →</a
+      >
+    </div>
+
+    <div
+      class="grid gap-5 w-full max-w-7xl"
+      style="grid-template-columns: repeat(auto-fit, minmax(250px, 1fr))"
+    >
+      @for (f of features; track f.title) {
+        <div class="bg-white border border-dyas-border rounded-2xl p-6 flex flex-col gap-3">
+          <span
+            class="w-11 h-11 rounded-xl flex items-center justify-center"
+            [class]="f.bg + ' ' + f.fg"
+          >
+            <app-icon [name]="f.icon" [size]="21" [strokeWidth]="2.3" />
+          </span>
+          <span class="font-extrabold text-[15px]">{{ f.title }}</span>
+          <span class="font-medium text-[12.5px] leading-relaxed text-dyas-muted">{{
+            f.body
+          }}</span>
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section
+    id="how-it-works"
+    class="px-5 sm:px-8 lg:px-16 py-16 lg:py-20 flex flex-col items-center gap-12"
+  >
+    <div class="flex flex-col items-center gap-3.5 text-center">
+      <span class="text-xs font-extrabold tracking-wider text-dyas-blue">HOW IT WORKS</span>
+      <h2 class="m-0 font-black text-3xl sm:text-4xl leading-tight tracking-tight text-center">
+        From zero to class in four steps.
+      </h2>
+    </div>
+    <div
+      class="grid gap-8 w-full max-w-5xl"
+      style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr))"
+    >
+      @for (s of steps; track s.n) {
+        <div class="flex flex-col gap-3">
+          <span
+            class="w-9 h-9 text-white rounded-full flex items-center justify-center font-extrabold text-sm"
+            [class]="s.color"
+            >{{ s.n }}</span
+          >
+          <span class="font-extrabold text-base">{{ s.title }}</span>
+          <span class="font-medium text-[13px] leading-relaxed text-dyas-muted">{{ s.body }}</span>
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- ROLE TABS -->
+  <section class="px-5 sm:px-8 lg:px-16 py-16 lg:py-20 flex flex-col items-center gap-12">
+    <div class="flex flex-col items-center gap-3.5 text-center">
+      <span class="text-xs font-extrabold tracking-wider text-dyas-red"
+        >ONE PLATFORM, TWO ROLES</span
+      >
+      <h2 class="m-0 font-black text-3xl sm:text-4xl leading-tight tracking-tight text-center">
+        Built for the classroom.
+      </h2>
+    </div>
+    <div
+      class="grid gap-6 w-full max-w-3xl"
+      style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr))"
+    >
+      <div class="bg-white border border-dyas-border rounded-2xl p-7 flex flex-col gap-3.5">
+        <span
+          class="w-11 h-11 rounded-xl bg-[#FFECEC] text-dyas-red flex items-center justify-center"
+        >
+          <app-icon name="student" [size]="22" [strokeWidth]="2.2" />
+        </span>
+        <span class="font-extrabold text-lg">Students</span>
+        <span class="font-medium text-[13px] leading-relaxed text-dyas-muted"
+          >Learn from runnable lessons, get unstuck with Dyas, build projects in the sandbox, and
+          earn certificates for what you finish.</span
+        >
+        <a [href]="signinUrl()" class="self-start font-bold text-xs text-dyas-red mt-1"
+          >Start learning →</a
+        >
+      </div>
+      <div class="bg-white border border-dyas-border rounded-2xl p-7 flex flex-col gap-3.5">
+        <span
+          class="w-11 h-11 rounded-xl bg-[#EDF1FF] text-dyas-blue flex items-center justify-center"
+        >
+          <app-icon name="teacher" [size]="22" [strokeWidth]="2.2" />
+        </span>
+        <span class="font-extrabold text-lg">Teachers</span>
+        <span class="font-medium text-[13px] leading-relaxed text-dyas-muted"
+          >Spin up a class in one link, watch live analytics, grade with a smart queue, and post
+          announcements.</span
+        >
+        <a [href]="signinUrl()" class="self-start font-bold text-xs text-dyas-blue mt-1"
+          >Teach a class →</a
+        >
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section
+    class="bg-dyas-surface px-5 sm:px-8 lg:px-16 py-16 lg:py-20 flex flex-col items-center gap-10"
+  >
+    <div class="flex flex-col items-center gap-3.5 text-center">
+      <span class="text-xs font-extrabold tracking-wider text-[#B8860B]">FAQ</span>
+      <h2 class="m-0 font-black text-3xl sm:text-4xl leading-tight tracking-tight text-center">
+        Questions, answered.
+      </h2>
+    </div>
+    <div class="flex flex-col gap-3.5 w-full max-w-3xl">
+      @for (f of faqs; track f.q) {
+        <div class="bg-white border border-dyas-border rounded-2xl px-6 py-5 flex flex-col gap-2">
+          <span class="font-extrabold text-[15px]">{{ f.q }}</span>
+          <span class="font-medium text-[13px] leading-relaxed text-dyas-muted">{{ f.a }}</span>
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- PRICING -->
+  <section
+    id="pricing"
+    class="px-5 sm:px-8 lg:px-16 py-16 lg:py-20 flex flex-col items-center gap-10"
+  >
+    <div class="flex flex-col items-center gap-3.5 text-center max-w-xl">
+      <span class="text-xs font-extrabold tracking-wider text-dyas-green">TEACHER PRICING</span>
+      <h2 class="m-0 font-black text-2xl sm:text-3xl leading-snug tracking-tight text-center">
+        Start free. Upgrade when your classes outgrow you.
+      </h2>
+    </div>
+    <div class="flex flex-wrap justify-center gap-6 w-full max-w-2xl">
+      <div
+        class="flex-1 min-w-60 bg-white border border-[#d9dde5] rounded-2xl overflow-hidden flex flex-col"
+      >
+        <div class="px-6 py-5 border-b border-dyas-border">
+          <span class="font-extrabold text-base">Free</span>
+        </div>
+        <div class="p-6 flex flex-col gap-4">
+          <span class="font-black text-4xl">$0</span>
+          <div class="flex flex-col gap-2.5 text-[13px] font-semibold">
+            <span>✓ 2 active classes</span>
+            <span>✓ 50 students per class</span>
+            <span>✓ Full curriculum library</span>
+            <span>✓ Dyas AI tutor included</span>
+          </div>
+          <a
+            [href]="signinUrl()"
+            class="font-extrabold text-[13px] text-white bg-dyas-red py-3.5 rounded-lg text-center"
+            >Get started free</a
+          >
+        </div>
+      </div>
+      <div
+        class="flex-1 min-w-60 bg-dyas-blue rounded-2xl overflow-hidden flex flex-col shadow-2xl"
+      >
+        <div class="px-6 py-5 border-b border-white/15 flex items-center">
+          <span class="font-extrabold text-base text-white">Premium</span>
+          <span
+            class="ml-auto text-[10px] font-extrabold text-dyas-ink bg-dyas-yellow px-2.5 py-1 rounded-full"
+            >MOST POPULAR</span
+          >
+        </div>
+        <div class="p-6 flex flex-col gap-4">
+          <span class="font-black text-4xl text-white"
+            >$5<span class="text-base font-bold text-[#bcd0ff]">/mo</span></span
+          >
+          <div class="flex flex-col gap-2.5 text-[13px] font-semibold text-white">
+            <span>✓ Unlimited classes</span>
+            <span>✓ Advanced analytics dashboards</span>
+            <span>✓ Priority support</span>
+            <span>✓ Bulk certificate export</span>
+          </div>
+          <a
+            [href]="signinUrl()"
+            class="font-extrabold text-[13px] text-dyas-blue bg-white py-3.5 rounded-lg text-center"
+            >Start Premium</a
+          >
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TESTIMONIAL -->
+  <section
+    class="px-5 sm:px-8 lg:px-16 py-16 lg:py-20 flex flex-col items-center gap-8 text-center"
+  >
+    <span class="text-xs font-extrabold tracking-wider text-dyas-blue">WORD ON THE STREET</span>
+    <h2 class="m-0 font-black text-2xl sm:text-3xl leading-snug tracking-tight">
+      Loved by students and teachers.
+    </h2>
+    <span class="font-black text-4xl text-dyas-yellow leading-none">"</span>
+    <p class="m-0 max-w-2xl font-bold text-lg sm:text-xl leading-relaxed">
+      I actually look forward to homework now. Dyas never just gives me the answer — it makes me
+      feel like I figured it out myself.
+    </p>
+    <span class="font-bold text-[13px] text-dyas-muted">SARAH · STUDENT</span>
+  </section>
+
+  <!-- NEWSLETTER -->
+  <section
+    class="bg-dyas-ink px-5 sm:px-8 lg:px-16 py-14 lg:py-20 flex flex-col items-center gap-5 text-center"
+  >
+    <span class="text-[11px] font-bold text-dyas-ink bg-dyas-yellow px-4 py-2 rounded-full"
+      >STAY IN THE LOOP</span
+    >
+    <h2 class="m-0 font-black text-2xl sm:text-3xl leading-snug text-white tracking-tight max-w-xl">
+      Get new lessons and features before everyone else.
+    </h2>
+    <p class="m-0 font-medium text-[13px] text-dyas-muted">
+      One email a month. No spam, unsubscribe anytime.
+    </p>
+    <div class="flex flex-wrap justify-center gap-2.5 mt-2">
+      <span
+        class="font-medium text-[13px] text-[#5b6478] bg-[#161b2b] border border-[#2a3244] rounded-lg px-4.5 py-3.5 w-70 max-w-[80vw]"
+        >you&#64;example.com</span
+      >
+      <span class="font-extrabold text-[13px] text-white bg-dyas-red px-5.5 py-3.5 rounded-lg"
+        >Subscribe</span
+      >
+    </div>
+  </section>
+
+  <app-site-footer />
+</div>

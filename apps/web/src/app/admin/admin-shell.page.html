@@ -1,8 +1,11 @@
-<div class="min-h-screen flex bg-dyas-surface">
+<div class="h-screen flex bg-dyas-surface">
   <!-- SIDEBAR -->
-  <aside class="hidden md:flex w-[238px] flex-none bg-white border-r border-dyas-border p-3.5 flex-col gap-1">
-    <a routerLink="/" class="font-black text-xl tracking-tight px-2 pt-1 pb-4">
-      <span class="text-dyas-red">Dyas</span><span class="text-dyas-blue">Code</span><span class="text-dyas-ink">IT</span>
+  <aside
+    class="hidden md:flex w-59.5 flex-none bg-white border-r border-dyas-border p-3.5 flex-col gap-1 overflow-y-auto"
+  >
+    <a [href]="marketingOrigin" class="font-black text-xl tracking-tight px-2 pt-1 pb-4">
+      <span class="text-dyas-red">Dyas</span><span class="text-dyas-blue">Code</span
+      ><span class="text-dyas-ink">IT</span>
     </a>
 
     @for (item of nav; track item.path) {
@@ -17,7 +20,11 @@
       </a>
     }
 
-    <button type="button" (click)="logout()" class="mt-auto flex items-center gap-3 px-3 py-2.5 rounded-xl font-semibold text-sm text-[#5B6472]">
+    <button
+      type="button"
+      (click)="logout()"
+      class="mt-auto flex items-center gap-3 px-3 py-2.5 rounded-xl font-semibold text-sm text-[#5B6472]"
+    >
       <app-icon name="logout" [size]="18" />
       Log out
     </button>
@@ -25,14 +32,19 @@
 
   <!-- MAIN -->
   <div class="flex-1 flex flex-col min-w-0">
-    <header class="h-16 flex-none bg-white border-b border-dyas-border flex items-center gap-4 px-5 lg:px-6">
+    <header
+      class="h-16 flex-none bg-white border-b border-dyas-border flex items-center gap-4 px-5 lg:px-6"
+    >
       <span class="md:hidden font-black text-lg tracking-tight">
-        <span class="text-dyas-red">Dyas</span><span class="text-dyas-blue">Code</span><span class="text-dyas-ink">IT</span>
+        <span class="text-dyas-red">Dyas</span><span class="text-dyas-blue">Code</span
+        ><span class="text-dyas-ink">IT</span>
       </span>
       <div class="ml-auto flex items-center gap-3">
         <span class="text-xs font-bold text-dyas-muted uppercase">Admin</span>
         @if (auth.user(); as user) {
-          <span class="w-9.5 h-9.5 rounded-xl bg-dyas-red text-white flex items-center justify-center font-extrabold text-sm">
+          <span
+            class="w-9.5 h-9.5 rounded-xl bg-dyas-red text-white flex items-center justify-center font-extrabold text-sm"
+          >
             {{ initials(user.name) }}
           </span>
         }
@@ -44,12 +56,14 @@
     </main>
 
     <!-- mobile bottom nav -->
-    <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-dyas-border flex items-stretch z-10">
+    <nav
+      class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-dyas-border flex items-stretch z-10"
+    >
       @for (item of nav; track item.path) {
         <a
           [routerLink]="item.path"
           routerLinkActive="text-dyas-red"
-          class="flex-1 flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-bold text-[#8a92a0]"
+          class="flex-1 flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-bold text-dyas-muted"
         >
           <app-icon [name]="item.icon" [size]="20" />
           {{ item.label }}

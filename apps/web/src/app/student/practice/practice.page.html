@@ -1,9 +1,14 @@
-<div class="p-6 lg:p-8 flex flex-col gap-6 max-w-6xl">
-  <div class="flex items-center justify-between">
+<div class="p-6 lg:p-8 flex flex-col gap-6">
+  <div class="flex items-center justify-between flex-wrap gap-3">
     <h1 class="m-0 font-black text-2xl tracking-tight">Practice sandbox</h1>
-    <button type="button" (click)="openNew()" class="font-extrabold text-sm text-white bg-dyas-red px-5 py-3 rounded-xl">
-      + New project
-    </button>
+    <div class="flex items-center gap-2.5">
+      <a routerLink="/student/challenges" class="font-extrabold text-sm text-dyas-ink bg-white border border-dyas-border px-5 py-3 rounded-xl">
+        Guided challenges
+      </a>
+      <button type="button" (click)="openNew()" class="font-extrabold text-sm text-white bg-dyas-red px-5 py-3 rounded-xl">
+        + New project
+      </button>
+    </div>
   </div>
 
   @if (projects.isLoading()) {

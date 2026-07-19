@@ -1,6 +1,8 @@
-import { Component, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, inject } from '@angular/core';
 import { IconComponent } from '../shared/icon.component';
+import { SiteHeaderComponent } from '../shared/site-header.component';
+import { SiteFooterComponent } from '../shared/site-footer.component';
+import { AppConfigService } from '../core/app-config.service';
 
 interface Feature {
   icon: 'code' | 'sandbox' | 'certificate' | 'check' | 'warning' | 'chart' | 'class' | 'megaphone';
@@ -12,18 +14,15 @@ interface Feature {
 
 @Component({
   selector: 'app-landing',
-  imports: [RouterLink, IconComponent],
+  imports: [IconComponent, SiteHeaderComponent, SiteFooterComponent],
   templateUrl: './landing.page.html',
 })
 export class LandingPage {
-  menuOpen = signal(false);
+  private appConfig = inject(AppConfigService);
 
-  toggleMenu(): void {
-    this.menuOpen.update((v) => !v);
-  }
-
-  closeMenu(): void {
-    this.menuOpen.set(false);
+  /** "Sign in" lives on the separate app frontend now — an absolute cross-app link, not a routerLink. */
+  signinUrl(): string {
+    return `${this.appConfig.appOrigin()}/signin`;
   }
 
   readonly features: Feature[] = [
@@ -67,7 +66,7 @@ export class LandingPage {
       bg: 'bg-blue-50',
       fg: 'text-dyas-blue',
       title: 'Live class analytics',
-      body: 'Teachers see completion, scores, and time-on-task per student — in real time.',
+      body: 'Teachers see per-lesson completion, assessment pass rates, and daily engagement for the whole class.',
     },
     {
       icon: 'class',

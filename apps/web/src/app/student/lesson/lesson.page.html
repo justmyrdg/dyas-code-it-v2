@@ -1,84 +1,240 @@
-<div class="flex flex-col lg:flex-row min-h-full">
-  <!-- OUTLINE -->
-  <aside class="lg:w-72 flex-none bg-white border-b lg:border-b-0 lg:border-r border-dyas-border p-4 flex flex-col gap-1 lg:h-full lg:overflow-auto">
-    <a [routerLink]="['/student/classes', classId()]" class="flex items-center gap-2 text-xs font-bold text-dyas-muted mb-2">
-      <app-icon name="chevronRight" [size]="12" class="rotate-180" />
-      Back to class
+<div class="flex flex-col h-full min-h-0">
+  <!-- TOP BAR: breadcrumb + prev/next + complete -->
+  <div class="flex-none flex items-center gap-3 px-4 lg:px-5 py-3 bg-white border-b border-dyas-border flex-wrap">
+    <button
+      type="button"
+      (click)="outlineOpen.set(!outlineOpen())"
+      class="w-9 h-9 flex-none hidden lg:flex items-center justify-center rounded-lg border border-dyas-border text-dyas-muted"
+      title="Toggle lesson outline"
+    >
+      <app-icon name="menu" [size]="16" />
+    </button>
+
+    <a
+      routerLink="/student/classes"
+      class="flex items-center gap-1.5 text-xs font-bold text-dyas-ink border border-dyas-border rounded-lg px-3 py-2"
+    >
+      <app-icon name="chevronRight" [size]="11" class="rotate-180" />
+      My classes
     </a>
-    @if (topic.value(); as t) {
-      @for (chapter of t.chapters; track chapter.id) {
-        <div class="mb-2">
-          <div class="px-2 py-1.5 font-extrabold text-xs uppercase text-dyas-muted">{{ chapter.title }}</div>
-          @for (lesson of chapter.lessons; track lesson.id) {
-            <a
-              [routerLink]="['/student/classes', classId(), 'lessons', lesson.id]"
-              class="flex items-center gap-2.5 px-2 py-2 rounded-lg text-sm font-semibold"
-              [class]="lesson.id === lessonId() ? 'bg-[#FFECEC] text-dyas-red' : 'text-[#3a414e]'"
-            >
-              <span
-                class="w-5 h-5 rounded-full flex items-center justify-center flex-none"
-                [class]="completedLessonIds().has(lesson.id) ? 'bg-[#E4F7EC] text-dyas-green' : 'bg-dyas-surface text-dyas-muted'"
-              >
-                <app-icon name="check" [size]="11" />
-              </span>
-              {{ lesson.title }}
-            </a>
-          }
-        </div>
-      }
+    @if (currentChapterTitle()) {
+      <span class="text-xs font-semibold text-dyas-muted hidden sm:inline">{{ currentChapterTitle() }}</span>
+      <span class="text-dyas-border hidden sm:inline">/</span>
     }
-  </aside>
+    @if (currentStep(); as step) {
+      <span class="text-sm font-extrabold text-dyas-ink truncate">{{ step.title }}</span>
+    }
 
-  <!-- CONTENT -->
-  <main class="flex-1 min-w-0 p-6 lg:p-8 flex flex-col gap-6 max-w-3xl">
-    @if (currentLesson(); as lesson) {
-      <div>
-        <h1 class="m-0 font-black text-2xl tracking-tight">{{ lesson.title }}</h1>
-        @if (lesson.objectives?.length) {
-          <ul class="mt-3 mb-0 pl-5 flex flex-col gap-1 text-sm text-dyas-muted">
-            @for (o of lesson.objectives; track o) {
-              <li>{{ o }}</li>
-            }
-          </ul>
-        }
-      </div>
-
-      <p class="m-0 text-sm leading-relaxed whitespace-pre-line text-[#3a414e]">{{ lesson.content }}</p>
-
-      @for (example of lesson.codeExamples; track example.id) {
-        <app-code-example [example]="example" />
+    <div class="ml-auto flex items-center gap-2">
+      @if (prevStep(); as prev) {
+        <a
+          [routerLink]="['/student/classes', classId(), 'lessons', prev.routeId]"
+          class="text-xs font-bold text-dyas-ink border border-dyas-border rounded-lg px-3.5 py-2"
+        >
+          ◀ Prev
+        </a>
       }
-
-      @if (lesson.activities?.length) {
-        <h2 class="m-0 font-extrabold text-lg mt-2">Mini-activities</h2>
-        @for (activity of lesson.activities; track activity.id) {
-          <app-activity [activity]="activity" [classId]="classId()" />
+      @if (nextStep(); as next) {
+        @if (nextStepLocked()) {
+          <span
+            title="Finish this step to unlock the next one"
+            class="flex items-center gap-1.5 text-xs font-bold text-dyas-muted border border-dyas-border rounded-lg px-3.5 py-2 opacity-60 cursor-not-allowed"
+          >
+            <app-icon name="lock" [size]="11" />
+            Next
+          </span>
+        } @else {
+          <a
+            [routerLink]="['/student/classes', classId(), 'lessons', next.routeId]"
+            class="text-xs font-bold text-dyas-ink border border-dyas-border rounded-lg px-3.5 py-2"
+          >
+            Next ▶
+          </a>
         }
       }
-
-      <div class="flex items-center gap-3 mt-2">
+      @if (currentStep()?.kind === 'lesson') {
         <button
           type="button"
           [disabled]="marking() || isComplete()"
           (click)="markComplete()"
-          class="font-extrabold text-sm text-white bg-dyas-green px-5 py-3 rounded-xl disabled:opacity-60"
+          class="font-extrabold text-xs text-white px-4 py-2.5 rounded-lg disabled:opacity-100"
+          [class]="isComplete() ? 'bg-dyas-green' : 'bg-dyas-ink'"
         >
           @if (isComplete()) {
             Completed ✓
           } @else {
-            {{ marking() ? 'Saving…' : 'Mark lesson complete' }}
+            {{ marking() ? 'Saving…' : 'Mark complete ✓' }}
           }
         </button>
-      </div>
-    } @else if (topic.isLoading()) {
-      <p class="text-sm text-dyas-muted">Loading lesson…</p>
-    }
-  </main>
-
-  <!-- DYAS -->
-  <aside class="lg:w-80 flex-none p-4 lg:h-full">
-    <div class="h-[480px] lg:h-full lg:sticky lg:top-4">
-      <app-dyas-panel contextType="LESSON" [contextId]="lessonId()" />
+      }
     </div>
-  </aside>
+  </div>
+
+  <div class="flex-1 flex flex-col lg:flex-row min-h-0">
+    <!-- OUTLINE / CLASS SIDEBAR -->
+    @if (outlineOpen()) {
+      <aside class="lg:w-64 flex-none bg-white border-b lg:border-b-0 lg:border-r border-dyas-border flex flex-col lg:overflow-auto">
+        <div class="flex-none flex gap-1 p-2 border-b border-dyas-border">
+          <button
+            type="button"
+            (click)="sidebarTab.set('outline')"
+            class="flex-1 text-xs font-bold px-2 py-2 rounded-lg"
+            [class]="sidebarTab() === 'outline' ? 'bg-dyas-ink text-white' : 'text-dyas-muted'"
+          >
+            Lessons
+          </button>
+          <button
+            type="button"
+            (click)="sidebarTab.set('class')"
+            class="flex-1 text-xs font-bold px-2 py-2 rounded-lg"
+            [class]="sidebarTab() === 'class' ? 'bg-dyas-ink text-white' : 'text-dyas-muted'"
+          >
+            Class
+          </button>
+        </div>
+
+        @if (sidebarTab() === 'outline') {
+          <div class="p-4 flex flex-col gap-1">
+            @for (entry of stepsWithHeaders(); track entry.step.routeId) {
+              @if (entry.showChapterHeader) {
+                <div class="px-2 py-1.5 mt-2 font-extrabold text-xs uppercase text-dyas-muted">{{ entry.step.chapterTitle }}</div>
+              }
+              @let step = entry.step;
+              @if (isStepLocked(step)) {
+                <span
+                  title="Finish the previous step to unlock this one"
+                  class="flex items-center gap-2.5 px-2 py-2 rounded-lg text-sm font-semibold text-dyas-muted opacity-60 cursor-not-allowed"
+                >
+                  <span class="w-5 h-5 rounded-full flex items-center justify-center flex-none bg-dyas-surface text-dyas-muted">
+                    <app-icon name="lock" [size]="10" />
+                  </span>
+                  {{ step.title }}
+                </span>
+              } @else {
+                <a
+                  [routerLink]="['/student/classes', classId(), 'lessons', step.routeId]"
+                  class="flex items-center gap-2.5 px-2 py-2 rounded-lg text-sm font-semibold"
+                  [class]="step.routeId === lessonId() ? 'bg-[#FFECEC] text-dyas-red' : 'text-[#3a414e]'"
+                >
+                  <span
+                    class="w-5 h-5 rounded-full flex items-center justify-center flex-none"
+                    [class]="isStepDone(step) ? 'bg-[#E4F7EC] text-dyas-green' : 'bg-dyas-surface text-dyas-muted'"
+                  >
+                    <app-icon [name]="step.kind === 'assessment' ? 'trophy' : step.kind === 'activity' ? 'bolt' : 'check'" [size]="11" />
+                  </span>
+                  {{ step.title }}
+                </a>
+              }
+            }
+          </div>
+        } @else {
+          <div class="p-4 flex flex-col gap-5">
+            <div class="flex flex-col gap-2">
+              <span class="font-extrabold text-xs uppercase text-dyas-muted">Classmates</span>
+              @if (classmates.value(); as list) {
+                @for (m of list; track m.id) {
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-7 h-7 flex-none rounded-lg bg-dyas-surface text-dyas-ink flex items-center justify-center font-extrabold text-[10px]">
+                      {{ initials(m.name) }}
+                    </span>
+                    <span class="text-sm font-semibold truncate">{{ m.name }}</span>
+                  </div>
+                } @empty {
+                  <p class="m-0 text-xs text-dyas-muted">No other students yet.</p>
+                }
+              }
+            </div>
+
+            <div class="flex flex-col gap-2">
+              <span class="font-extrabold text-xs uppercase text-dyas-muted">Announcements</span>
+              @if (announcements.value(); as list) {
+                @for (a of list; track a.id) {
+                  <div class="border border-dyas-border rounded-xl p-3 flex flex-col gap-1">
+                    <div class="flex items-center gap-1.5">
+                      <app-icon name="megaphone" [size]="12" />
+                      <span class="font-extrabold text-xs">{{ a.title }}</span>
+                    </div>
+                    <p class="m-0 text-xs text-dyas-muted whitespace-pre-line">{{ a.body }}</p>
+                  </div>
+                } @empty {
+                  <p class="m-0 text-xs text-dyas-muted">No announcements yet.</p>
+                }
+              }
+            </div>
+          </div>
+        }
+      </aside>
+    }
+
+    <!-- CONTENT -->
+    <main class="flex-1 min-w-0 flex flex-col overflow-auto" [class]="isAssessmentStep() || courseComplete() ? '' : 'p-6 lg:p-8 gap-6'">
+      @if (courseComplete()) {
+        <div class="flex-1 flex flex-col items-center justify-center gap-4 p-10 text-center">
+          <span class="w-16 h-16 rounded-full bg-[#E4F7EC] text-dyas-green flex items-center justify-center">
+            <app-icon name="trophy" [size]="28" />
+          </span>
+          <h1 class="m-0 font-black text-2xl tracking-tight">Course complete!</h1>
+          <p class="m-0 max-w-sm text-sm text-dyas-muted">
+            You finished every lesson, activity, and assessment in this class. Claim your certificate to
+            make it official.
+          </p>
+          @if (claimedCertificateId(); as certId) {
+            <a
+              [routerLink]="['/student/certificates', certId]"
+              class="font-extrabold text-sm text-white bg-dyas-red px-6 py-3 rounded-xl"
+            >
+              View your certificate
+            </a>
+          } @else {
+            <button
+              type="button"
+              [disabled]="claimingCertificate()"
+              (click)="claimCertificate()"
+              class="font-extrabold text-sm text-white bg-dyas-red px-6 py-3 rounded-xl disabled:opacity-50"
+            >
+              {{ claimingCertificate() ? 'Issuing…' : 'Claim your certificate' }}
+            </button>
+          }
+        </div>
+      } @else if (isAssessmentStep()) {
+        @if (currentStep(); as step) {
+          <app-assessment [classId]="classId()" [assessmentId]="step.assessmentId!" (passed)="onAssessmentPassed()" />
+        }
+      } @else if (currentLesson(); as lesson) {
+        <div>
+          <h1 class="m-0 font-black text-[28px] tracking-tight">{{ lesson.title }}</h1>
+          @if (lesson.objectives?.length) {
+            <ul class="mt-3 mb-0 pl-5 flex flex-col gap-1 text-sm text-dyas-muted">
+              @for (o of lesson.objectives; track o) {
+                <li>{{ o }}</li>
+              }
+            </ul>
+          }
+        </div>
+
+        <p class="m-0 text-[15px] leading-relaxed whitespace-pre-line text-[#3a414e]">{{ lesson.content }}</p>
+
+        @for (example of lesson.codeExamples; track example.id) {
+          <app-code-example [example]="example" />
+        }
+      } @else if (currentActivity(); as activity) {
+        <div>
+          <h1 class="m-0 font-black text-[28px] tracking-tight">Mini-activity</h1>
+          <p class="mt-2 mb-0 text-sm text-dyas-muted">Finish this activity correctly to unlock the next step.</p>
+        </div>
+        <app-activity [activity]="activity" [classId]="classId()" (solved)="onActivitySolved()" />
+      } @else if (topic.isLoading()) {
+        <p class="text-sm text-dyas-muted p-6">Loading lesson…</p>
+      }
+    </main>
+
+    <!-- DYAS: docked full-height panel -->
+    <aside class="lg:w-96 flex-none flex flex-col min-h-120 lg:min-h-0">
+      <app-dyas-panel
+        [contextType]="isAssessmentStep() ? 'ASSESSMENT' : 'LESSON'"
+        [contextId]="lessonId()"
+        [docked]="true"
+      />
+    </aside>
+  </div>
 </div>

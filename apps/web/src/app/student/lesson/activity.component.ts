@@ -53,15 +53,12 @@ export class ActivityComponent {
   }
 
   async submit(): Promise<void> {
-    const answer = this.isCodeType() ? (this.runResult()?.stdout ?? this.code()) : this.answer();
-    if (!answer.trim()) return;
+    const body = this.isCodeType() ? { classId: this.classId(), code: this.code() } : { classId: this.classId(), answer: this.answer() };
+    if (this.isCodeType() ? !this.code().trim() : !this.answer().trim()) return;
     this.submitting.set(true);
     try {
       const res = await firstValueFrom(
-        this.api.post<SubmitActivityResponse>(`/learning/activities/${this.activity().id}/submit`, {
-          classId: this.classId(),
-          answer,
-        }),
+        this.api.post<SubmitActivityResponse>(`/learning/activities/${this.activity().id}/submit`, body),
       );
       this.submitResult.set(res);
       if (res.correct) this.solved.emit();

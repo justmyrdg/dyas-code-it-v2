@@ -1,0 +1,45 @@
+<app-public-page
+  eyebrow="About us"
+  title="Built to make coding click."
+  subtitle="DyasCodeIT started as a simple idea: coding lessons that run for real, and an AI tutor that teaches instead of just answering."
+>
+  <!-- MISSION -->
+  <section class="px-5 sm:px-8 lg:px-16 py-16 lg:py-20 flex flex-col items-center text-center gap-4">
+    <span class="text-[11px] font-extrabold tracking-wide text-dyas-red">OUR MISSION</span>
+    <h2 class="m-0 font-black text-2xl sm:text-3xl tracking-tight text-dyas-ink max-w-2xl">
+      Give every student a tutor that never runs out of patience.
+    </h2>
+    <p class="m-0 text-[15px] leading-relaxed text-dyas-muted max-w-xl">
+      We build runnable lessons, honest grading, and certificates that mean something — so
+      classrooms can spend less time on setup and more time learning.
+    </p>
+  </section>
+
+  <!-- TEAM -->
+  <section class="bg-dyas-surface px-5 sm:px-8 lg:px-16 py-16 lg:py-20 flex flex-col items-center gap-8">
+    <div class="flex flex-col items-center text-center gap-2">
+      <span class="text-[11px] font-extrabold tracking-wide text-dyas-blue">THE TEAM</span>
+      <h2 class="m-0 font-black text-2xl sm:text-3xl tracking-tight text-dyas-ink">The person behind the code.</h2>
+    </div>
+
+    <div class="w-full max-w-2xl bg-white border border-dyas-border rounded-3xl p-8 flex flex-col sm:flex-row items-center sm:items-start gap-6">
+      <!-- portrait placeholder: round drop-zone, not square -->
+      <div class="flex-none w-28 h-28 rounded-full border-2 border-dashed border-dyas-border flex flex-col items-center justify-center gap-1 text-center">
+        <app-icon name="student" [size]="24" class="text-dyas-muted" />
+        <span class="text-[10px] font-semibold text-dyas-muted leading-tight">Drop a photo<br />or <span class="underline">browse files</span></span>
+      </div>
+
+      <div class="flex flex-col items-center sm:items-start text-center sm:text-left gap-1.5">
+        <span class="font-black text-lg text-dyas-ink">Justmyr Gutierrez</span>
+        <span class="font-bold text-sm text-dyas-red">Developer</span>
+        <p class="m-0 text-sm leading-relaxed text-dyas-muted">
+          Designed and built DyasCodeIT solo, end to end — the curriculum engine (topics, chapters,
+          runnable lessons, and auto-graded activities), Dyas's Socratic hint-only tutoring, the
+          practice sandbox with version history and diffing, guided challenges, badges, and
+          QR-verified certificates. Also built the grading workflow teachers use to review flagged
+          submissions, and the class analytics that make progress visible at a glance.
+        </p>
+      </div>
+    </div>
+  </section>
+</app-public-page>

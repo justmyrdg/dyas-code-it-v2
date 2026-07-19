@@ -1,102 +1,27 @@
 <div class="flex flex-col bg-white overflow-x-hidden pt-19">
-  <!-- NAV -->
-  <header
-    class="fixed top-0 left-0 right-0 z-30 bg-white min-h-19 flex px-5 sm:px-8 lg:px-16 py-4 border-b border-dyas-border"
-  >
-    <div class="w-full max-w-7xl mx-auto flex flex-wrap items-center gap-6 lg:gap-10">
-      <a routerLink="/" (click)="closeMenu()" class="font-black text-xl tracking-tight">
-        <span class="text-dyas-red">Dyas</span><span class="text-dyas-blue">Code</span
-        ><span class="text-dyas-ink">IT</span>
-      </a>
-      <nav class="hidden md:flex flex-wrap gap-6 text-sm font-semibold text-[#3a414e]">
-        <a href="#features">Features</a>
-        <a href="#how-it-works">How it works</a>
-        <a href="#pricing">Pricing</a>
-      </nav>
-      <div class="hidden md:flex gap-3 ml-auto">
-        <a
-          routerLink="/signin"
-          class="text-sm font-bold text-dyas-ink border border-[#e4e7ec] rounded-lg px-5 py-2.5 whitespace-nowrap"
-          >Sign in</a
-        >
-        <a
-          routerLink="/signin"
-          class="text-sm font-bold text-white bg-dyas-red rounded-lg px-5 py-2.5 whitespace-nowrap"
-          >Get started</a
-        >
-      </div>
-
-      <!-- mobile menu toggle -->
-      <button
-        type="button"
-        (click)="toggleMenu()"
-        class="md:hidden ml-auto w-10 h-10 flex-none flex items-center justify-center rounded-lg border border-[#e4e7ec] text-dyas-ink"
-        [attr.aria-expanded]="menuOpen()"
-        aria-label="Toggle menu"
-      >
-        <app-icon [name]="menuOpen() ? 'close' : 'menu'" [size]="20" />
-      </button>
-    </div>
-
-    <!-- mobile dropdown panel -->
-    @if (menuOpen()) {
-      <div
-        class="md:hidden absolute top-full left-0 right-0 bg-white border-b border-dyas-border shadow-lg flex flex-col p-5 gap-1"
-      >
-        <a
-          href="#features"
-          (click)="closeMenu()"
-          class="text-sm font-semibold text-[#3a414e] py-2.5"
-          >Features</a
-        >
-        <a
-          href="#how-it-works"
-          (click)="closeMenu()"
-          class="text-sm font-semibold text-[#3a414e] py-2.5"
-          >How it works</a
-        >
-        <a href="#pricing" (click)="closeMenu()" class="text-sm font-semibold text-[#3a414e] py-2.5"
-          >Pricing</a
-        >
-        <div class="flex flex-col gap-2.5 mt-2">
-          <a
-            routerLink="/signin"
-            (click)="closeMenu()"
-            class="text-sm font-bold text-dyas-ink border border-[#e4e7ec] rounded-lg px-5 py-3 text-center"
-            >Sign in</a
-          >
-          <a
-            routerLink="/signin"
-            (click)="closeMenu()"
-            class="text-sm font-bold text-white bg-dyas-red rounded-lg px-5 py-3 text-center"
-            >Get started</a
-          >
-        </div>
-      </div>
-    }
-  </header>
+  <app-site-header />
 
   <!-- HERO -->
   <section
     class="relative h-screen flex flex-col justify-center bg-dyas-ink px-5 sm:px-8 lg:px-16 py-14 lg:py-20 overflow-hidden"
   >
     <div
-      class="pointer-events-none absolute -top-28 -right-14 w-[600px] h-[600px] rounded-full opacity-60 blur-xl"
+      class="pointer-events-none absolute -top-28 -right-14 w-150 h-150 rounded-full opacity-60 blur-xl"
       style="background: radial-gradient(circle, rgba(27, 71, 224, 0.35), transparent 70%)"
     ></div>
     <div
-      class="pointer-events-none absolute -bottom-40 left-1/5 w-[500px] h-[500px] rounded-full opacity-60 blur-xl"
+      class="pointer-events-none absolute -bottom-40 left-1/5 w-125 h-125 rounded-full opacity-60 blur-xl"
       style="background: radial-gradient(circle, rgba(228, 0, 15, 0.25), transparent 70%)"
     ></div>
     <div
       class="relative w-full max-w-7xl mx-auto flex justify-between flex-wrap gap-12 items-center"
     >
-      <div class="flex-1 min-w-[300px] flex flex-col gap-5">
+      <div class="flex-1 mine-w-75 flex flex-col gap-5">
         <span
           class="self-start text-[11px] font-bold tracking-wide text-white bg-[#161b2b] border border-[#2a3244] px-4 py-2 rounded-full"
           >MEET DYAS, YOUR AI CODING TUTOR</span
         >
-        <h1 class="m-0 font-black text-4xl sm:text-5xl leading-[1.05] tracking-tight text-white">
+        <h1 class="m-0 font-black text-4xl sm:text-7xl leading-[1.05] tracking-tight text-white">
           Learn to code.<br />Play to win.
         </h1>
         <p class="m-0 font-medium text-base leading-relaxed text-[#aeb6c4] max-w-md">
@@ -125,9 +50,9 @@
           >
         </div>
       </div>
-      <div class="flex-1 min-w-[300px] max-w-[480px] relative h-[400px] hidden sm:block">
+      <div class="flex-1 mine-w-75 max-w-120 relative h-100 hidden sm:block">
         <div
-          class="absolute top-0 left-0 w-full max-w-[400px] bg-[#161b2b] border border-[#2a3244] rounded-2xl shadow-2xl"
+          class="absolute top-0 left-0 w-full max-w-100 bg-[#161b2b] border border-[#2a3244] rounded-2xl shadow-2xl"
         >
           <div class="flex items-center justify-between px-4 py-3 border-b border-[#2a3244]">
             <span class="text-xs font-bold text-white">Code Runner</span>
@@ -142,7 +67,7 @@
             <span class="text-[#00c46a]">✓ Score: 100%</span>
           </div>
         </div>
-        <div class="absolute top-[110px] left-[35%] w-[72%] bg-white rounded-xl shadow-2xl p-4">
+        <div class="absolute top-27.5 left-[35%] w-[72%] bg-white rounded-xl shadow-2xl p-4">
           <span class="font-extrabold text-xs text-dyas-ink">Lesson 1.1</span>
           <div class="mt-2 font-mono text-[11.5px] leading-relaxed text-[#3a414e]">
             name = "Dyas"<br />
@@ -150,9 +75,7 @@
             &nbsp;&nbsp;print(skill)
           </div>
         </div>
-        <div
-          class="absolute top-[260px] left-[20%] w-[78%] bg-dyas-yellow rounded-xl p-4 shadow-2xl"
-        >
+        <div class="absolute top-65 left-[20%] w-[78%] bg-dyas-yellow rounded-xl p-4 shadow-2xl">
           <span class="font-extrabold text-xs text-dyas-ink">Dyas Hint</span>
           <p class="mt-2 font-semibold text-xs leading-snug text-[#3a2f00]">
             What condition would prove your loop stops at the right value?
@@ -184,7 +107,7 @@
       >
         <app-icon name="bolt" [size]="28" [strokeWidth]="2.3" />
       </span>
-      <div class="flex-1 min-w-[280px] flex flex-col gap-2">
+      <div class="flex-1 min-w-70 flex flex-col gap-2">
         <span class="font-extrabold text-xl text-white"
           >Say hello to Dyas — your AI coding tutor</span
         >
@@ -330,7 +253,7 @@
     </div>
     <div class="flex flex-wrap justify-center gap-6 w-full max-w-2xl">
       <div
-        class="flex-1 min-w-[240px] bg-white border border-[#d9dde5] rounded-2xl overflow-hidden flex flex-col"
+        class="flex-1 min-w-60 bg-white border border-[#d9dde5] rounded-2xl overflow-hidden flex flex-col"
       >
         <div class="px-6 py-5 border-b border-dyas-border">
           <span class="font-extrabold text-base">Free</span>
@@ -351,7 +274,7 @@
         </div>
       </div>
       <div
-        class="flex-1 min-w-[240px] bg-dyas-blue rounded-2xl overflow-hidden flex flex-col shadow-2xl"
+        class="flex-1 min-w-60 bg-dyas-blue rounded-2xl overflow-hidden flex flex-col shadow-2xl"
       >
         <div class="px-6 py-5 border-b border-white/15 flex items-center">
           <span class="font-extrabold text-base text-white">Premium</span>
@@ -406,12 +329,12 @@
     <h2 class="m-0 font-black text-2xl sm:text-3xl leading-snug text-white tracking-tight max-w-xl">
       Get new lessons and features before everyone else.
     </h2>
-    <p class="m-0 font-medium text-[13px] text-[#8a92a0]">
+    <p class="m-0 font-medium text-[13px] text-dyas-muted">
       One email a month. No spam, unsubscribe anytime.
     </p>
     <div class="flex flex-wrap justify-center gap-2.5 mt-2">
       <span
-        class="font-medium text-[13px] text-[#5b6478] bg-[#161b2b] border border-[#2a3244] rounded-lg px-4.5 py-3.5 w-[280px] max-w-[80vw]"
+        class="font-medium text-[13px] text-[#5b6478] bg-[#161b2b] border border-[#2a3244] rounded-lg px-4.5 py-3.5 w-70 max-w-[80vw]"
         >you&#64;example.com</span
       >
       <span class="font-extrabold text-[13px] text-white bg-dyas-red px-5.5 py-3.5 rounded-lg"
@@ -420,43 +343,5 @@
     </div>
   </section>
 
-  <!-- FOOTER -->
-  <footer
-    class="bg-dyas-ink border-t border-[#1a2030] px-5 sm:px-8 lg:px-16 pt-14 pb-7 flex flex-col gap-10"
-  >
-    <div class="flex flex-wrap gap-14">
-      <div class="flex-[2_1_260px] flex flex-col gap-2.5">
-        <div class="font-black text-xl">
-          <span class="text-dyas-red">Dyas</span><span class="text-[#5b7cff]">Code</span
-          ><span class="text-white">IT</span>
-        </div>
-        <span class="font-medium text-[13px] text-[#7d8698] max-w-[280px]"
-          >The classroom coding platform where lessons run, hints teach, and certificates prove
-          it.</span
-        >
-      </div>
-      <div class="flex-1 min-w-[140px] flex flex-col gap-3">
-        <span class="text-[11px] font-extrabold text-dyas-yellow tracking-wide">PLATFORM</span>
-        <a href="#features" class="text-[13px] font-semibold text-[#aeb6c4]">Features</a>
-        <a href="#how-it-works" class="text-[13px] font-semibold text-[#aeb6c4]">How it works</a>
-        <a href="#pricing" class="text-[13px] font-semibold text-[#aeb6c4]">Pricing</a>
-        <a routerLink="/signin" class="text-[13px] font-semibold text-[#aeb6c4]">Sign in</a>
-      </div>
-      <div class="flex-1 min-w-[140px] flex flex-col gap-3">
-        <span class="text-[11px] font-extrabold text-dyas-green tracking-wide">COMPANY</span>
-        <span class="text-[13px] font-semibold text-[#aeb6c4]">About</span>
-        <span class="text-[13px] font-semibold text-[#aeb6c4]">Docs</span>
-        <span class="text-[13px] font-semibold text-[#aeb6c4]">Support</span>
-        <span class="text-[13px] font-semibold text-[#aeb6c4]">Terms</span>
-        <span class="text-[13px] font-semibold text-[#aeb6c4]">Privacy</span>
-      </div>
-    </div>
-    <div class="h-[3px] flex">
-      <span class="flex-1 bg-dyas-red"></span>
-      <span class="flex-1 bg-dyas-yellow"></span>
-      <span class="flex-1 bg-dyas-blue"></span>
-      <span class="flex-1 bg-dyas-green"></span>
-    </div>
-    <span class="font-medium text-xs text-[#5b6478]">© 2026 DyasCodeIT. All rights reserved.</span>
-  </footer>
+  <app-site-footer />
 </div>

@@ -1,11 +1,10 @@
 import { Routes } from '@angular/router';
-import { authGuard, roleGuard } from './core/auth.guard';
+import { roleGuard } from './core/auth.guard';
 
 export const routes: Routes = [
-  {
-    path: '',
-    loadComponent: () => import('./landing/landing.page').then((m) => m.LandingPage),
-  },
+  // The marketing site (landing/about/docs/etc.) is a separate frontend (apps/marketing) — this
+  // app is signed-in-only, so "/" just goes straight to sign-in.
+  { path: '', pathMatch: 'full', redirectTo: 'signin' },
   {
     path: 'signin',
     loadComponent: () => import('./signin/signin.page').then((m) => m.SigninPage),
@@ -53,6 +52,11 @@ export const routes: Routes = [
         loadComponent: () => import('./student/practice/practice.page').then((m) => m.PracticePage),
       },
       {
+        path: 'challenges',
+        loadComponent: () =>
+          import('./student/challenges/challenges.page').then((m) => m.StudentChallengesPage),
+      },
+      {
         path: 'practice/:projectId',
         loadComponent: () =>
           import('./student/practice-editor/practice-editor.page').then(
@@ -67,6 +71,16 @@ export const routes: Routes = [
         path: 'certificates',
         loadComponent: () =>
           import('./student/certificates/certificates.page').then((m) => m.CertificatesPage),
+      },
+      {
+        path: 'certificates/:certificateId',
+        loadComponent: () =>
+          import('./student/certificates/certificate-view.page').then((m) => m.CertificateViewPage),
+      },
+      {
+        path: 'badges',
+        loadComponent: () =>
+          import('./student/badges/badges.page').then((m) => m.StudentBadgesPage),
       },
       {
         path: 'profile',
@@ -128,6 +142,11 @@ export const routes: Routes = [
           import('./admin/topic-editor/topic-editor.page').then((m) => m.TopicEditorPage),
       },
       {
+        path: 'challenges',
+        loadComponent: () =>
+          import('./admin/challenges/challenges.page').then((m) => m.AdminChallengesPage),
+      },
+      {
         path: 'teachers',
         loadComponent: () =>
           import('./admin/teachers/teachers.page').then((m) => m.AdminTeachersPage),
@@ -143,11 +162,19 @@ export const routes: Routes = [
           import('./admin/certificates/certificates.page').then((m) => m.AdminCertificatesPage),
       },
       {
+        path: 'newsletter',
+        loadComponent: () =>
+          import('./admin/newsletter/newsletter.page').then((m) => m.AdminNewsletterPage),
+      },
+      {
         path: 'settings',
         loadComponent: () =>
           import('./admin/settings/settings.page').then((m) => m.AdminSettingsPage),
       },
     ],
   },
-  { path: '**', redirectTo: '' },
+  {
+    path: '**',
+    loadComponent: () => import('./not-found/not-found.page').then((m) => m.NotFoundPage),
+  },
 ];

@@ -23,6 +23,9 @@ adminRouter.get('/dashboard', async (_req, res) => {
     recentPublishedTopics,
     recentUsers,
     settings,
+    lessonProgressCounts,
+    assessmentOutcomes,
+    topicsByEnrollment,
   ] = await Promise.all([
     prisma.user.count({ where: { role: 'TEACHER' } }),
     prisma.user.count({ where: { role: 'STUDENT' } }),
@@ -43,7 +46,30 @@ adminRouter.get('/dashboard', async (_req, res) => {
       select: { name: true, role: true, createdAt: true },
     }),
     getPlatformSettings(),
+    prisma.lessonProgress.groupBy({ by: ['completed'], _count: { _all: true } }),
+    prisma.assessmentSubmission.groupBy({ by: ['status'], where: { status: { in: ['PASSED', 'FAILED'] } }, _count: { _all: true } }),
+    prisma.classRoom.groupBy({ by: ['topicId'], where: { active: true }, _count: { id: true }, orderBy: { _count: { id: 'desc' } }, take: 5 }),
   ]);
+
+  const lessonsCompleted = lessonProgressCounts.find((l) => l.completed)?._count._all ?? 0;
+  const lessonsTotalTracked = lessonProgressCounts.reduce((n, l) => n + l._count._all, 0);
+  const platformCompletionRate = lessonsTotalTracked ? Math.round((lessonsCompleted / lessonsTotalTracked) * 100) : null;
+
+  const assessmentsPassed = assessmentOutcomes.find((a) => a.status === 'PASSED')?._count._all ?? 0;
+  const assessmentsFailed = assessmentOutcomes.find((a) => a.status === 'FAILED')?._count._all ?? 0;
+  const assessmentsTotal = assessmentOutcomes.reduce((n, a) => n + a._count._all, 0);
+  const platformPassRate = assessmentsTotal ? Math.round((assessmentsPassed / assessmentsTotal) * 100) : null;
+  const submissionsBreakdown = { passed: assessmentsPassed, failed: assessmentsFailed, pending: pendingSubmissions };
+
+  const topicNames = await prisma.topic.findMany({
+    where: { id: { in: topicsByEnrollment.map((t) => t.topicId) } },
+    select: { id: true, name: true },
+  });
+  const topicNameById = new Map(topicNames.map((t) => [t.id, t.name]));
+  const topTopics = topicsByEnrollment.map((t) => ({
+    name: topicNameById.get(t.topicId) ?? 'Unknown',
+    activeClasses: t._count.id,
+  }));
 
   const freeCount = Math.max(0, teachers - premiumCount);
   const mrr = premiumCount * settings.premiumPriceUsd;
@@ -79,7 +105,21 @@ adminRouter.get('/dashboard', async (_req, res) => {
     .sort((a, b) => b.at.getTime() - a.at.getTime())
     .slice(0, 5);
 
-  res.json({ teachers, students, activeClasses, publishedTopics, mrr, freeCount, premiumCount, signups, activity });
+  res.json({
+    teachers,
+    students,
+    activeClasses,
+    publishedTopics,
+    mrr,
+    freeCount,
+    premiumCount,
+    signups,
+    activity,
+    platformCompletionRate,
+    platformPassRate,
+    topTopics,
+    submissionsBreakdown,
+  });
 });
 
 adminRouter.get('/teachers', async (req, res) => {
@@ -113,6 +153,9 @@ adminRouter.get('/teachers', async (req, res) => {
         id: t.id,
         name: t.name,
         email: t.email,
+        avatarUrl: t.avatarUrl,
+        provider: t.provider,
+        createdAt: t.createdAt,
         plan: t.subscription?.tier ?? 'FREE',
         classCount: t.classes.length,
         studentCount: studentIds.size,
@@ -125,29 +168,40 @@ adminRouter.get('/teachers', async (req, res) => {
 adminRouter.get('/students', async (req, res) => {
   const search = String(req.query.search ?? '').trim();
 
-  const [total, enrollments] = await Promise.all([
-    prisma.enrollment.count(),
-    prisma.enrollment.findMany({
-      where: search ? { student: { name: { contains: search, mode: 'insensitive' as const } } } : {},
-      orderBy: { enrolledAt: 'desc' },
+  const where = {
+    role: 'STUDENT' as const,
+    ...(search ? { name: { contains: search, mode: 'insensitive' as const } } : {}),
+  };
+
+  const [total, students] = await Promise.all([
+    prisma.user.count({ where }),
+    prisma.user.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
       take: 200,
       include: {
-        student: { select: { id: true, name: true } },
-        classRoom: { select: { name: true, teacher: { select: { name: true } } } },
+        enrollments: {
+          include: { classRoom: { select: { name: true, teacher: { select: { name: true } } } } },
+          orderBy: { enrolledAt: 'desc' },
+        },
       },
     }),
   ]);
 
   res.json({
     total,
-    students: enrollments.map((e) => ({
-      id: e.id,
-      studentId: e.student.id,
-      name: e.student.name,
-      teacherName: e.classRoom.teacher.name,
-      className: e.classRoom.name,
-      enrolledAt: e.enrolledAt,
-      status: e.status === 'ACTIVE' ? 'ACTIVE' : 'INACTIVE',
+    students: students.map((s) => ({
+      id: s.id,
+      name: s.name,
+      email: s.email,
+      avatarUrl: s.avatarUrl,
+      createdAt: s.createdAt,
+      enrolled: s.enrollments.length > 0,
+      classes: s.enrollments.map((e) => ({
+        teacherName: e.classRoom.teacher.name,
+        className: e.classRoom.name,
+        status: e.status,
+      })),
     })),
   });
 });

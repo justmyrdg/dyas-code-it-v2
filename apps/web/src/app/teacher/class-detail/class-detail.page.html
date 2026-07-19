@@ -1,4 +1,4 @@
-<div class="p-6 lg:p-8 flex flex-col gap-6 max-w-5xl">
+<div class="p-6 lg:p-8 flex flex-col gap-6">
   @if (classRoom.value(); as cls) {
     <div>
       <h1 class="m-0 font-black text-2xl tracking-tight">{{ cls.name }}</h1>
@@ -11,6 +11,9 @@
     <div class="flex gap-2 bg-white border border-dyas-border rounded-xl p-1 w-fit">
       <button type="button" (click)="setTab('roster')" class="text-sm font-bold px-4 py-2 rounded-lg" [class]="tab() === 'roster' ? 'bg-dyas-ink text-white' : 'text-dyas-muted'">
         Roster
+      </button>
+      <button type="button" (click)="setTab('analytics')" class="text-sm font-bold px-4 py-2 rounded-lg" [class]="tab() === 'analytics' ? 'bg-dyas-ink text-white' : 'text-dyas-muted'">
+        Analytics
       </button>
       <button type="button" (click)="setTab('announcements')" class="text-sm font-bold px-4 py-2 rounded-lg" [class]="tab() === 'announcements' ? 'bg-dyas-ink text-white' : 'text-dyas-muted'">
         Announcements
@@ -36,6 +39,60 @@
             }
           </div>
         }
+      }
+    } @else if (tab() === 'analytics') {
+      @if (analytics.isLoading()) {
+        <p class="text-sm text-dyas-muted">Loading analytics…</p>
+      } @else if (analytics.value(); as a) {
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div class="bg-white border border-dyas-border rounded-2xl p-4 flex flex-col gap-2">
+            <span class="text-xs font-semibold text-dyas-muted">Students</span>
+            <span class="font-black text-2xl">{{ a.studentCount }}</span>
+          </div>
+          <div class="bg-white border border-dyas-border rounded-2xl p-4 flex flex-col gap-2">
+            <span class="text-xs font-semibold text-dyas-muted">Activity success rate</span>
+            <span class="font-black text-2xl">{{ a.activitySuccessRate !== null ? a.activitySuccessRate + '%' : '—' }}</span>
+          </div>
+          <div class="bg-white border border-dyas-border rounded-2xl p-4 flex flex-col gap-2">
+            <span class="text-xs font-semibold text-dyas-muted">Assessment pass rate</span>
+            <span class="font-black text-2xl text-dyas-green">{{ a.assessmentPassRate !== null ? a.assessmentPassRate + '%' : '—' }}</span>
+          </div>
+          <div class="bg-white border border-dyas-border rounded-2xl p-4 flex flex-col gap-2">
+            <span class="text-xs font-semibold text-dyas-muted">Avg. assessment score</span>
+            <span class="font-black text-2xl">{{ a.avgAssessmentScore !== null ? a.avgAssessmentScore + '%' : '—' }}</span>
+          </div>
+        </div>
+
+        <div class="bg-white border border-dyas-border rounded-2xl p-5 flex flex-col gap-4">
+          <span class="font-extrabold text-sm">Engagement · active students, last 14 days</span>
+          <div class="flex items-end gap-1.5 h-28">
+            @for (e of a.engagement; track e.date) {
+              <div
+                class="flex-1 rounded-t"
+                [style.height.%]="(e.activeStudents / maxEngagement()) * 100"
+                [style.background]="engagementColor"
+                [attr.title]="dayLabel(e.date) + ': ' + e.activeStudents + ' active'"
+              ></div>
+            }
+          </div>
+        </div>
+
+        <div class="bg-white border border-dyas-border rounded-2xl p-5 flex flex-col gap-3">
+          <span class="font-extrabold text-sm">Per-lesson completion</span>
+          @for (l of a.perLesson; track l.lessonId) {
+            <div class="flex flex-col gap-1.5">
+              <div class="flex items-center justify-between text-xs font-bold">
+                <span>{{ l.chapterTitle }} — {{ l.title }}</span>
+                <span class="text-dyas-muted">{{ l.completionPct }}%</span>
+              </div>
+              <div class="h-2 rounded-full bg-dyas-surface overflow-hidden">
+                <div class="h-full rounded-full bg-dyas-blue" [style.width.%]="l.completionPct"></div>
+              </div>
+            </div>
+          } @empty {
+            <p class="m-0 text-sm text-dyas-muted">No lessons in this topic yet.</p>
+          }
+        </div>
       }
     } @else {
       <div class="flex justify-end">

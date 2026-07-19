@@ -60,13 +60,24 @@ export interface ExecuteCodeResponse {
 
 export interface SubmitActivityRequest {
   classId: string;
-  answer: string;
+  /** QUIZ / FILL_BLANK */
+  answer?: string;
+  /** CODE_CHALLENGE / DEBUG — run against the activity's test cases */
+  code?: string;
+}
+
+export interface ActivityTestCaseResult {
+  passed: boolean;
+  stdout: string;
+  stderr: string;
 }
 
 export interface SubmitActivityResponse {
   correct: boolean;
   attempt: number;
   expected?: string;
+  /** CODE_CHALLENGE / DEBUG only — one result per test case, same order */
+  testResults?: ActivityTestCaseResult[];
 }
 
 export interface SubmitAssessmentRequest {
@@ -84,6 +95,23 @@ export interface AssessmentWithState {
   attemptsUsed: number;
   lastScore: number | null;
   lockedUntil: string | null;
+}
+
+// ---------- Config ----------
+
+export type LandingMode = 'enabled' | 'maintenance' | 'coming_soon';
+
+export interface PublicConfigResponse {
+  landingMode: LandingMode;
+  /** Origin of the signed-in app frontend (student/teacher/admin/signin) — used for cross-app links from marketing. */
+  appOrigin: string;
+}
+
+// ---------- Newsletter ----------
+
+export interface SendNewsletterRequest {
+  subject: string;
+  body: string;
 }
 
 // ---------- Dyas ----------
