@@ -5,19 +5,34 @@
     <p class="text-sm text-dyas-muted">Loading…</p>
   } @else if (certificates.value(); as list) {
     @if (list.length === 0) {
-      <div class="bg-white border border-dashed border-dyas-border rounded-2xl p-10 text-center flex flex-col items-center gap-3">
+      <div
+        class="bg-white border border-dashed border-dyas-border rounded-2xl p-10 text-center flex flex-col items-center gap-3"
+      >
         <app-icon name="certificate" [size]="28" />
-        <p class="m-0 text-sm text-dyas-muted">Finish a class and pass its final assessment to earn your first certificate.</p>
+        <p class="m-0 text-sm text-dyas-muted">
+          Finish a class and pass its final assessment to earn your first certificate.
+        </p>
       </div>
     } @else {
       <div class="grid sm:grid-cols-2 gap-5">
         @for (cert of list; track cert.id) {
-          <a [routerLink]="['/student/certificates', cert.id]" class="bg-dyas-ink rounded-2xl p-6 flex items-center gap-5 relative overflow-hidden">
+          <a
+            [routerLink]="['/student/certificates', cert.id]"
+            class="bg-dyas-ink rounded-2xl p-6 flex items-center gap-5 relative overflow-hidden"
+          >
             <div class="flex-1 flex flex-col gap-2">
-              <span class="font-mono text-[10px] font-bold tracking-wide text-dyas-yellow uppercase">Certificate of completion</span>
-              <span class="font-black text-lg text-white leading-tight">{{ cert.topic?.name }}</span>
-              <span class="text-xs text-[#aeb6c4]">{{ cert.classRoom?.name }} · {{ cert.classRoom?.teacher?.name }}</span>
-              <span class="text-xs text-[#8a92a0]">Issued {{ cert.issuedAt | date: 'mediumDate' }}</span>
+              <span class="font-mono text-[10px] font-bold tracking-wide text-dyas-yellow uppercase"
+                >Certificate of completion</span
+              >
+              <span class="font-black text-lg text-white leading-tight">{{
+                cert.topic?.name
+              }}</span>
+              <span class="text-xs text-[#aeb6c4]"
+                >{{ cert.classRoom?.name }} · {{ cert.classRoom?.teacher?.name }}</span
+              >
+              <span class="text-xs text-dyas-muted"
+                >Issued {{ cert.issuedAt | date: 'mediumDate' }}</span
+              >
               <span class="font-mono text-[11px] font-bold text-white mt-1">{{ cert.code }}</span>
             </div>
             <div class="flex-none w-16 h-16 rounded-xl bg-white p-1.5">
@@ -29,7 +44,10 @@
                 </div>
               }
             </div>
-            <div class="pointer-events-none absolute -right-8 -bottom-8 w-32 h-32 rounded-full opacity-30" style="background: radial-gradient(circle, #E4000F 0%, transparent 70%)"></div>
+            <div
+              class="pointer-events-none absolute -right-8 -bottom-8 w-32 h-32 rounded-full opacity-30"
+              style="background: radial-gradient(circle, #e4000f 0%, transparent 70%)"
+            ></div>
           </a>
         }
       </div>

@@ -1,7 +1,7 @@
 <div class="min-h-screen flex bg-dyas-surface">
   <!-- brand panel -->
   <div class="hidden lg:flex w-1/2 flex-none bg-dyas-ink relative overflow-hidden p-14 flex-col">
-    <a routerLink="/" class="font-black text-2xl tracking-tight relative z-10">
+    <a [href]="marketingOrigin" class="font-black text-2xl tracking-tight relative z-10">
       <span class="text-dyas-red">Dyas</span><span class="text-[#5b7cff]">Code</span
       ><span class="text-white">IT</span>
     </a>
@@ -44,7 +44,7 @@
 
   <!-- auth panel -->
   <div class="w-full lg:w-1/2 flex-none flex items-center justify-center p-8">
-    <div class="w-full max-w-[400px] flex flex-col gap-6">
+    <div class="w-full max-w-100 flex flex-col gap-6">
       <div class="flex flex-col gap-2">
         <h2 class="m-0 font-black text-3xl tracking-tight">
           {{ mode() === 'register' ? 'Create your account' : 'Welcome back' }}
@@ -112,7 +112,7 @@
             class="flex items-center justify-center gap-3 bg-white border-[1.5px] border-[#E4E7EC] rounded-xl p-4 font-extrabold text-[15px] text-dyas-ink"
           >
             <span
-              class="w-[22px] h-[22px] rounded-full bg-dyas-blue flex items-center justify-center font-black text-[13px] text-white"
+              class="w-5.5 h-5.5 rounded-full bg-dyas-blue flex items-center justify-center font-black text-[13px] text-white"
               >G</span
             >
             Continue with Google
@@ -125,7 +125,7 @@
             class="flex items-center justify-center gap-3 bg-white border-[1.5px] border-[#E4E7EC] rounded-xl p-4 font-extrabold text-[15px] text-dyas-muted cursor-not-allowed"
           >
             <span
-              class="w-[22px] h-[22px] rounded-full bg-dyas-muted flex items-center justify-center font-black text-[13px] text-white"
+              class="w-5.5 h-5.5 rounded-full bg-dyas-muted flex items-center justify-center font-black text-[13px] text-white"
               >G</span
             >
             Google not configured
@@ -201,9 +201,11 @@
 
       <p class="m-0 text-center text-xs text-dyas-muted">
         By continuing you agree to the
-        <a routerLink="/terms" class="text-dyas-blue font-semibold">Terms</a> and
-        <a routerLink="/privacy" class="text-dyas-blue font-semibold">Privacy Policy</a>.
-        <a routerLink="/" class="text-dyas-blue font-semibold">Back home</a>
+        <a [href]="marketingOrigin + '/terms'" class="text-dyas-blue font-semibold">Terms</a> and
+        <a [href]="marketingOrigin + '/privacy'" class="text-dyas-blue font-semibold"
+          >Privacy Policy</a
+        >.
+        <a [href]="marketingOrigin" class="text-dyas-blue font-semibold">Back home</a>
       </p>
     </div>
   </div>

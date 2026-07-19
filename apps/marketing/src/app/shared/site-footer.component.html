@@ -1,23 +1,25 @@
-<footer class="bg-dyas-ink border-t border-[#1a2030] px-5 sm:px-8 lg:px-16 pt-14 pb-7 flex flex-col gap-10">
+<footer
+  class="bg-dyas-ink border-t border-[#1a2030] px-5 sm:px-8 lg:px-16 pt-14 pb-7 flex flex-col gap-10"
+>
   <div class="w-full max-w-7xl mx-auto flex flex-wrap gap-14">
     <div class="flex-[2_1_260px] flex flex-col gap-2.5">
       <div class="font-black text-xl">
         <span class="text-dyas-red">Dyas</span><span class="text-[#5b7cff]">Code</span
         ><span class="text-white">IT</span>
       </div>
-      <span class="font-medium text-[13px] text-[#7d8698] max-w-[280px]"
+      <span class="font-medium text-[13px] text-[#7d8698] max-w-70"
         >The classroom coding platform where lessons run, hints teach, and certificates prove
         it.</span
       >
     </div>
-    <div class="flex-1 min-w-[140px] flex flex-col gap-3">
+    <div class="flex-1 min-w-35 flex flex-col gap-3">
       <span class="text-[11px] font-extrabold text-dyas-yellow tracking-wide">PLATFORM</span>
       <a href="/#features" class="text-[13px] font-semibold text-[#aeb6c4]">Features</a>
       <a href="/#how-it-works" class="text-[13px] font-semibold text-[#aeb6c4]">How it works</a>
       <a href="/#pricing" class="text-[13px] font-semibold text-[#aeb6c4]">Pricing</a>
-      <a routerLink="/signin" class="text-[13px] font-semibold text-[#aeb6c4]">Sign in</a>
+      <a [href]="signinUrl()" class="text-[13px] font-semibold text-[#aeb6c4]">Sign in</a>
     </div>
-    <div class="flex-1 min-w-[140px] flex flex-col gap-3">
+    <div class="flex-1 min-w-35 flex flex-col gap-3">
       <span class="text-[11px] font-extrabold text-dyas-green tracking-wide">COMPANY</span>
       <a routerLink="/about" class="text-[13px] font-semibold text-[#aeb6c4]">About</a>
       <a routerLink="/docs" class="text-[13px] font-semibold text-[#aeb6c4]">Docs</a>
@@ -25,12 +27,21 @@
       <a routerLink="/terms" class="text-[13px] font-semibold text-[#aeb6c4]">Terms</a>
       <a routerLink="/privacy" class="text-[13px] font-semibold text-[#aeb6c4]">Privacy</a>
     </div>
+    <div class="flex-1 min-w-50 flex flex-col gap-3">
+      <span class="text-[11px] font-extrabold text-dyas-blue tracking-wide">NEWSLETTER</span>
+      <span class="text-[13px] font-medium text-[#aeb6c4]"
+        >Product updates, straight to your inbox.</span
+      >
+      <app-newsletter-form />
+    </div>
   </div>
-  <div class="w-full max-w-7xl mx-auto h-[3px] flex">
+  <div class="w-full max-w-7xl mx-auto h-0.75 flex">
     <span class="flex-1 bg-dyas-red"></span>
     <span class="flex-1 bg-dyas-yellow"></span>
     <span class="flex-1 bg-dyas-blue"></span>
     <span class="flex-1 bg-dyas-green"></span>
   </div>
-  <span class="w-full max-w-7xl mx-auto font-medium text-xs text-[#5b6478]">© 2026 DyasCodeIT. All rights reserved.</span>
+  <span class="w-full max-w-7xl mx-auto font-medium text-xs text-[#5b6478]"
+    >© 2026 DyasCodeIT. All rights reserved.</span
+  >
 </footer>

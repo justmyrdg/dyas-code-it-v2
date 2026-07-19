@@ -15,13 +15,21 @@
       </div>
       <div class="bg-white border border-dyas-border rounded-2xl p-4 flex flex-col gap-2">
         <span class="text-xs font-semibold text-dyas-muted">Lessons done</span>
-        <span class="font-black text-2xl">{{ d.lessonsDone }}<span class="text-base text-dyas-muted">/{{ d.lessonsTotal }}</span></span>
+        <span class="font-black text-2xl"
+          >{{ d.lessonsDone
+          }}<span class="text-base text-dyas-muted">/{{ d.lessonsTotal }}</span></span
+        >
       </div>
       <div class="bg-white border border-dyas-border rounded-2xl p-4 flex flex-col gap-2">
         <span class="text-xs font-semibold text-dyas-muted">Avg. score</span>
-        <span class="font-black text-2xl text-dyas-green">{{ d.avgScorePct !== null ? d.avgScorePct + '%' : '—' }}</span>
+        <span class="font-black text-2xl text-dyas-green">{{
+          d.avgScorePct !== null ? d.avgScorePct + '%' : '—'
+        }}</span>
       </div>
-      <a routerLink="/student/badges" class="bg-white border border-dyas-border rounded-2xl p-4 flex flex-col gap-2">
+      <a
+        routerLink="/student/badges"
+        class="bg-white border border-dyas-border rounded-2xl p-4 flex flex-col gap-2"
+      >
         <span class="text-xs font-semibold text-dyas-muted">Badges</span>
         <span class="font-black text-2xl">{{ d.badges }}</span>
       </a>
@@ -30,8 +38,12 @@
     @if (d.recentBadges.length > 0) {
       <div class="flex items-center gap-3 flex-wrap">
         @for (b of d.recentBadges; track b.key) {
-          <span class="flex items-center gap-2 bg-white border border-dyas-border rounded-full pl-2 pr-3.5 py-1.5">
-            <span class="w-6 h-6 rounded-full bg-dyas-yellow/20 text-dyas-ink flex items-center justify-center">
+          <span
+            class="flex items-center gap-2 bg-white border border-dyas-border rounded-full pl-2 pr-3.5 py-1.5"
+          >
+            <span
+              class="w-6 h-6 rounded-full bg-dyas-yellow/20 text-dyas-ink flex items-center justify-center"
+            >
               <app-icon [name]="b.icon" [size]="13" />
             </span>
             <span class="text-xs font-bold">{{ b.name }}</span>
@@ -47,15 +59,26 @@
         [routerLink]="['/student/classes', lesson.classId, 'lessons', lesson.lessonId]"
         class="relative overflow-hidden bg-dyas-ink rounded-2xl p-6 flex flex-wrap items-center gap-6"
       >
-        <div class="flex-1 min-w-[220px] flex flex-col gap-1.5">
-          <span class="text-[11px] font-bold tracking-wide text-dyas-yellow uppercase">Continue learning</span>
-          <span class="font-black text-xl text-white">{{ lesson.chapterTitle }} — {{ lesson.lessonTitle }}</span>
-          <span class="text-[13px] font-medium text-[#aeb6c4]">{{ lesson.topicName }} · {{ lesson.className }}</span>
+        <div class="flex-1 min-w-55 flex flex-col gap-1.5">
+          <span class="text-[11px] font-bold tracking-wide text-dyas-yellow uppercase"
+            >Continue learning</span
+          >
+          <span class="font-black text-xl text-white"
+            >{{ lesson.chapterTitle }} — {{ lesson.lessonTitle }}</span
+          >
+          <span class="text-[13px] font-medium text-[#aeb6c4]"
+            >{{ lesson.topicName }} · {{ lesson.className }}</span
+          >
         </div>
-        <span class="font-extrabold text-[13px] text-white bg-dyas-red px-5 py-3 rounded-xl flex items-center gap-2">
+        <span
+          class="font-extrabold text-[13px] text-white bg-dyas-red px-5 py-3 rounded-xl flex items-center gap-2"
+        >
           Resume <app-icon name="play" [size]="13" />
         </span>
-        <div class="pointer-events-none absolute -right-8 -top-8 w-44 h-44 rounded-full opacity-50" style="background: radial-gradient(circle, #1B47E0 0%, transparent 70%)"></div>
+        <div
+          class="pointer-events-none absolute -right-8 -top-8 w-44 h-44 rounded-full opacity-50"
+          style="background: radial-gradient(circle, #1b47e0 0%, transparent 70%)"
+        ></div>
       </a>
     }
 
@@ -66,29 +89,46 @@
     </div>
 
     @if (d.classes.length === 0) {
-      <div class="bg-white border border-dashed border-dyas-border rounded-2xl p-8 text-center flex flex-col items-center gap-3">
+      <div
+        class="bg-white border border-dashed border-dyas-border rounded-2xl p-8 text-center flex flex-col items-center gap-3"
+      >
         <app-icon name="class" [size]="28" />
         <p class="m-0 text-sm text-dyas-muted">You haven't joined a class yet.</p>
-        <a routerLink="/student/classes" class="font-bold text-sm text-dyas-blue">Join with a class code →</a>
+        <a routerLink="/student/classes" class="font-bold text-sm text-dyas-blue"
+          >Join with a class code →</a
+        >
       </div>
     } @else {
       <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
         @for (c of d.classes; track c.classId; let i = $index) {
-          <button type="button" (click)="openClass(c.classId)" class="text-left bg-white border border-dyas-border rounded-2xl overflow-hidden flex flex-col cursor-pointer">
+          <button
+            type="button"
+            (click)="openClass(c.classId)"
+            class="text-left bg-white border border-dyas-border rounded-2xl overflow-hidden flex flex-col cursor-pointer"
+          >
             <div class="h-2" [class]="accentColor(i)"></div>
             <div class="p-4.5 flex flex-col gap-3">
               <div class="flex items-center justify-between gap-2">
                 <span class="font-extrabold text-[15px]">{{ c.name }}</span>
-                <span class="font-mono text-[10px] font-bold text-dyas-blue bg-[#EDF1FF] px-2 py-1 rounded">{{ c.code }}</span>
+                <span
+                  class="font-mono text-[10px] font-bold text-dyas-blue bg-[#EDF1FF] px-2 py-1 rounded"
+                  >{{ c.code }}</span
+                >
               </div>
-              <span class="text-xs font-medium text-dyas-muted">{{ c.teacherName }} · {{ c.topicName }}</span>
+              <span class="text-xs font-medium text-dyas-muted"
+                >{{ c.teacherName }} · {{ c.topicName }}</span
+              >
               <div class="flex flex-col gap-1">
                 <div class="flex items-center justify-between">
                   <span class="text-[10px] font-bold uppercase text-dyas-muted">Progress</span>
                   <span class="text-[10px] font-bold text-dyas-muted">{{ c.progressPct }}%</span>
                 </div>
                 <div class="h-1.5 rounded-full bg-dyas-surface overflow-hidden">
-                  <div class="h-full rounded-full" [class]="accentColor(i)" [style.width.%]="c.progressPct"></div>
+                  <div
+                    class="h-full rounded-full"
+                    [class]="accentColor(i)"
+                    [style.width.%]="c.progressPct"
+                  ></div>
                 </div>
               </div>
             </div>

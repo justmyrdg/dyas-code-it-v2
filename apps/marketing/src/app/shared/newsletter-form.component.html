@@ -1,0 +1,27 @@
+<form (ngSubmit)="subscribe()" class="flex flex-col gap-2.5">
+  @if (status() === 'success') {
+    <p class="m-0 text-[13px] font-semibold text-dyas-green">You're subscribed — thanks!</p>
+  } @else {
+    <div class="flex gap-2">
+      <input
+        type="email"
+        required
+        [ngModel]="email()"
+        (ngModelChange)="email.set($event)"
+        name="newsletterEmail"
+        placeholder="you@example.com"
+        class="flex-1 min-w-0 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-[13px] text-white placeholder:text-[#5b6478] outline-none focus:border-dyas-yellow"
+      />
+      <button
+        type="submit"
+        [disabled]="submitting()"
+        class="flex-none font-extrabold text-[13px] text-dyas-ink bg-dyas-yellow rounded-lg px-3.5 py-2 disabled:opacity-50"
+      >
+        {{ submitting() ? '…' : 'Subscribe' }}
+      </button>
+    </div>
+    @if (status() === 'error') {
+      <p class="m-0 text-[12px] font-semibold text-dyas-red">{{ errorMessage() }}</p>
+    }
+  }
+</form>

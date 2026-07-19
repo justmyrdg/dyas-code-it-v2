@@ -1,0 +1,101 @@
+<div class="p-6 lg:p-8 flex flex-col gap-6">
+  <h1 class="m-0 font-black text-2xl tracking-tight">Newsletter</h1>
+
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+    <div class="bg-white border border-dyas-border rounded-2xl p-4 flex flex-col gap-2">
+      <span class="text-[11px] font-semibold text-dyas-muted">Total subscribers</span>
+      <span class="font-black text-2xl">{{ subscribers.value()?.total ?? '—' }}</span>
+    </div>
+    <div class="bg-white border border-dyas-border rounded-2xl p-4 flex flex-col gap-2">
+      <span class="text-[11px] font-semibold text-dyas-muted">Active subscribers</span>
+      <span class="font-black text-2xl text-dyas-green">{{ subscribers.value()?.active ?? '—' }}</span>
+    </div>
+  </div>
+
+  <div class="grid lg:grid-cols-2 gap-6">
+    <!-- compose -->
+    <div class="bg-white border border-dyas-border rounded-2xl p-5 flex flex-col gap-3.5">
+      <span class="font-extrabold text-sm">Compose announcement</span>
+      <input
+        [ngModel]="subject()"
+        (ngModelChange)="subject.set($event)"
+        placeholder="Subject"
+        class="border border-dyas-border rounded-xl px-4 py-2.5 text-sm"
+      />
+      <textarea
+        [ngModel]="body()"
+        (ngModelChange)="body.set($event)"
+        placeholder="Write your announcement…"
+        rows="8"
+        class="border border-dyas-border rounded-xl px-4 py-3 text-sm resize-y"
+      ></textarea>
+      <button
+        type="button"
+        [disabled]="sending() || !subject().trim() || !body().trim()"
+        (click)="send()"
+        class="self-start font-extrabold text-sm text-white bg-dyas-red px-5 py-3 rounded-xl disabled:opacity-50"
+      >
+        {{ sending() ? 'Sending…' : 'Send to ' + (subscribers.value()?.active ?? 0) + ' subscribers' }}
+      </button>
+      @if (sentMessage()) {
+        <span class="text-xs font-bold text-dyas-green flex items-center gap-1.5">
+          <app-icon name="check" [size]="12" /> {{ sentMessage() }}
+        </span>
+      }
+    </div>
+
+    <!-- history -->
+    <div class="bg-white border border-dyas-border rounded-2xl p-5 flex flex-col gap-3.5">
+      <span class="font-extrabold text-sm">Send history</span>
+      @if (announcements.value(); as list) {
+        @for (a of list; track a.id) {
+          <div class="border border-dyas-border rounded-xl p-3.5 flex flex-col gap-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm">{{ a.subject }}</span>
+              <span class="text-[11px] font-bold text-dyas-muted whitespace-nowrap">{{ a.sentAt | date: 'MMM d, y · h:mm a' }}</span>
+            </div>
+            <p class="m-0 text-xs text-dyas-muted line-clamp-2">{{ a.body }}</p>
+            <span class="text-[11px] font-bold text-dyas-blue">{{ a.recipientCount }} recipient{{ a.recipientCount === 1 ? '' : 's' }}</span>
+          </div>
+        } @empty {
+          <p class="m-0 text-sm text-dyas-muted">No announcements sent yet.</p>
+        }
+      }
+    </div>
+  </div>
+
+  <!-- subscribers -->
+  <div class="bg-white border border-dyas-border rounded-2xl overflow-hidden overflow-x-auto">
+    <table class="w-full text-sm border-collapse min-w-[480px]">
+      <thead>
+        <tr class="border-b border-dyas-border">
+          <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">Email</th>
+          <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">Subscribed</th>
+          <th class="text-left font-extrabold text-[11px] uppercase text-dyas-muted px-5 py-3">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (subscribers.isLoading()) {
+          <tr><td colspan="3" class="px-5 py-6 text-sm text-dyas-muted">Loading…</td></tr>
+        } @else if (subscribers.value(); as d) {
+          @for (s of d.subscribers; track s.id) {
+            <tr class="border-b border-dyas-border last:border-b-0">
+              <td class="px-5 py-3.5 font-semibold">{{ s.email }}</td>
+              <td class="px-5 py-3.5 text-dyas-muted">{{ s.subscribedAt | date: 'MMM d, y' }}</td>
+              <td class="px-5 py-3.5">
+                <span
+                  class="text-[11px] font-extrabold px-2.5 py-1 rounded-full"
+                  [class]="s.unsubscribedAt ? 'text-dyas-muted bg-dyas-surface' : 'text-dyas-green bg-[#E4F7EC]'"
+                >
+                  {{ s.unsubscribedAt ? 'Unsubscribed' : 'Active' }}
+                </span>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="3" class="px-5 py-6 text-sm text-dyas-muted">No subscribers yet.</td></tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

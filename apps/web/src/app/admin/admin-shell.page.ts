@@ -3,6 +3,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { AuthService } from '../core/auth.service';
 import { IconComponent } from '../shared/icon.component';
 import type { IconName } from '../shared/icons';
+import { MARKETING_ORIGIN } from '../core/marketing-origin';
 
 interface NavItem {
   path: string;
@@ -18,6 +19,7 @@ interface NavItem {
 export class AdminShellPage {
   auth = inject(AuthService);
   private router = inject(Router);
+  readonly marketingOrigin = MARKETING_ORIGIN;
 
   readonly nav: NavItem[] = [
     { path: '/admin/dashboard', label: 'Dashboard', icon: 'home' },
@@ -26,6 +28,7 @@ export class AdminShellPage {
     { path: '/admin/teachers', label: 'Teachers', icon: 'teacher' },
     { path: '/admin/students', label: 'Students', icon: 'student' },
     { path: '/admin/certificates', label: 'Certificates', icon: 'certificate' },
+    { path: '/admin/newsletter', label: 'Newsletter', icon: 'megaphone' },
     { path: '/admin/settings', label: 'Settings', icon: 'settings' },
   ];
 

@@ -296,6 +296,23 @@ export interface ChallengeTestCase {
   order: number;
 }
 
+// ---------- Newsletter ----------
+
+export interface NewsletterSubscriber {
+  id: string;
+  email: string;
+  subscribedAt: string;
+  unsubscribedAt: string | null;
+}
+
+export interface NewsletterAnnouncement {
+  id: string;
+  subject: string;
+  body: string;
+  sentAt: string;
+  recipientCount: number;
+}
+
 // ---------- Dyas AI ----------
 
 export interface DyasMessage {

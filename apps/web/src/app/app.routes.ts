@@ -1,11 +1,10 @@
 import { Routes } from '@angular/router';
-import { authGuard, roleGuard } from './core/auth.guard';
+import { roleGuard } from './core/auth.guard';
 
 export const routes: Routes = [
-  {
-    path: '',
-    loadComponent: () => import('./landing/landing.page').then((m) => m.LandingPage),
-  },
+  // The marketing site (landing/about/docs/etc.) is a separate frontend (apps/marketing) — this
+  // app is signed-in-only, so "/" just goes straight to sign-in.
+  { path: '', pathMatch: 'full', redirectTo: 'signin' },
   {
     path: 'signin',
     loadComponent: () => import('./signin/signin.page').then((m) => m.SigninPage),
@@ -17,26 +16,6 @@ export const routes: Routes = [
   {
     path: 'verify/:code',
     loadComponent: () => import('./verify/verify.page').then((m) => m.VerifyPage),
-  },
-  {
-    path: 'about',
-    loadComponent: () => import('./about/about.page').then((m) => m.AboutPage),
-  },
-  {
-    path: 'docs',
-    loadComponent: () => import('./docs/docs.page').then((m) => m.DocsPage),
-  },
-  {
-    path: 'support',
-    loadComponent: () => import('./support/support.page').then((m) => m.SupportPage),
-  },
-  {
-    path: 'terms',
-    loadComponent: () => import('./terms/terms.page').then((m) => m.TermsPage),
-  },
-  {
-    path: 'privacy',
-    loadComponent: () => import('./privacy/privacy.page').then((m) => m.PrivacyPage),
   },
   {
     path: 'student',
@@ -183,11 +162,19 @@ export const routes: Routes = [
           import('./admin/certificates/certificates.page').then((m) => m.AdminCertificatesPage),
       },
       {
+        path: 'newsletter',
+        loadComponent: () =>
+          import('./admin/newsletter/newsletter.page').then((m) => m.AdminNewsletterPage),
+      },
+      {
         path: 'settings',
         loadComponent: () =>
           import('./admin/settings/settings.page').then((m) => m.AdminSettingsPage),
       },
     ],
   },
-  { path: '**', redirectTo: '' },
+  {
+    path: '**',
+    loadComponent: () => import('./not-found/not-found.page').then((m) => m.NotFoundPage),
+  },
 ];

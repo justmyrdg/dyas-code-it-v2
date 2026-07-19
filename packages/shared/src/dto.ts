@@ -97,6 +97,23 @@ export interface AssessmentWithState {
   lockedUntil: string | null;
 }
 
+// ---------- Config ----------
+
+export type LandingMode = 'enabled' | 'maintenance' | 'coming_soon';
+
+export interface PublicConfigResponse {
+  landingMode: LandingMode;
+  /** Origin of the signed-in app frontend (student/teacher/admin/signin) — used for cross-app links from marketing. */
+  appOrigin: string;
+}
+
+// ---------- Newsletter ----------
+
+export interface SendNewsletterRequest {
+  subject: string;
+  body: string;
+}
+
 // ---------- Dyas ----------
 
 export interface DyasChatRequest {

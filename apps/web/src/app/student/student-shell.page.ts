@@ -5,6 +5,7 @@ import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { IconComponent } from '../shared/icon.component';
 import type { IconName } from '../shared/icons';
+import { MARKETING_ORIGIN } from '../core/marketing-origin';
 
 interface NavItem {
   path: string;
@@ -21,6 +22,7 @@ export class StudentShellPage {
   auth = inject(AuthService);
   private router = inject(Router);
   private api = inject(ApiService);
+  readonly marketingOrigin = MARKETING_ORIGIN;
 
   streak = resource<{ streakDays: number }, void>({
     loader: () => firstValueFrom(this.api.get<{ streakDays: number }>('/learning/dashboard')),

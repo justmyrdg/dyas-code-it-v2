@@ -352,6 +352,21 @@ model PlatformSettings {
   updatedAt           DateTime @updatedAt
 }
 
+model NewsletterSubscriber {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  subscribedAt   DateTime  @default(now())
+  unsubscribedAt DateTime?
+}
+
+model NewsletterAnnouncement {
+  id             String   @id @default(cuid())
+  subject        String
+  body           String
+  sentAt         DateTime @default(now())
+  recipientCount Int      @default(0)
+}
+
 model Certificate {
   id               String            @id @default(cuid())
   studentId        String

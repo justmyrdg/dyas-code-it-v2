@@ -1,6 +1,12 @@
-<div class="flex flex-col h-full bg-dyas-ink overflow-hidden" [class]="docked() ? '' : 'rounded-2xl'">
+<div
+  class="flex flex-col h-full bg-dyas-ink overflow-hidden"
+  [class]="docked() ? '' : 'rounded-2xl'"
+>
   <div class="flex items-center gap-2.5 px-4 py-3.5 border-b border-[#1f2536]">
-    <span class="w-8 h-8 rounded-lg bg-dyas-yellow flex items-center justify-center font-black text-sm text-dyas-ink">D</span>
+    <span
+      class="w-8 h-8 rounded-lg bg-dyas-yellow flex items-center justify-center font-black text-sm text-dyas-ink"
+      >D</span
+    >
     <div class="flex flex-col">
       <span class="font-extrabold text-[13px] text-white">Dyas</span>
       <span class="flex items-center gap-1 text-[11px] text-dyas-green font-semibold">
@@ -11,19 +17,26 @@
     <button
       type="button"
       (click)="toggleSpeakReplies()"
-      [title]="speakReplies() ? 'Voice replies on — click to mute' : 'Voice replies off — click to enable'"
+      [title]="
+        speakReplies() ? 'Voice replies on — click to mute' : 'Voice replies off — click to enable'
+      "
       class="ml-auto flex items-center gap-1.5 text-[11px] font-bold rounded-full px-3 py-1.5"
-      [class]="speakReplies() ? 'bg-dyas-yellow text-dyas-ink' : 'bg-[#161b2b] text-[#8a92a0] border border-[#2a3244]'"
+      [class]="
+        speakReplies()
+          ? 'bg-dyas-yellow text-dyas-ink'
+          : 'bg-[#161b2b] text-dyas-muted border border-[#2a3244]'
+      "
     >
       <app-icon name="mic" [size]="12" />
       Voice
     </button>
   </div>
 
-  <div class="flex-1 overflow-auto px-4 py-4 flex flex-col gap-3 min-h-[160px]">
+  <div class="flex-1 overflow-auto px-4 py-4 flex flex-col gap-3 min-h-40">
     @if (messages().length === 0) {
-      <p class="m-0 text-[13px] text-[#8a92a0] leading-relaxed">
-        Stuck on something? Ask Dyas — it'll ask you a question back instead of giving the answer away.
+      <p class="m-0 text-[13px] text-dyas-muted leading-relaxed">
+        Stuck on something? Ask Dyas — it'll ask you a question back instead of giving the answer
+        away.
       </p>
     }
     @for (m of messages(); track $index) {
@@ -35,13 +48,17 @@
           {{ m.content }}
         </div>
         @if (m.role === 'dyas') {
-          <span class="text-[10px] font-semibold text-[#5b6478] px-1">Socratic hint · not the answer</span>
+          <span class="text-[10px] font-semibold text-[#5b6478] px-1"
+            >Socratic hint · not the answer</span
+          >
         }
       </div>
     }
     @if (sending()) {
       <div class="flex justify-start">
-        <div class="bg-[#161b2b] text-[#8a92a0] rounded-xl px-3.5 py-2.5 text-[13px]">Thinking…</div>
+        <div class="bg-[#161b2b] text-dyas-muted rounded-xl px-3.5 py-2.5 text-[13px]">
+          Thinking…
+        </div>
       </div>
     }
   </div>
@@ -72,7 +89,9 @@
       [title]="voiceSupported() ? 'Ask by voice' : 'Voice input is not supported in this browser'"
       (click)="toggleListening()"
       class="w-9 h-9 flex-none rounded-full flex items-center justify-center transition-colors disabled:opacity-40"
-      [class]="listening() ? 'bg-dyas-red text-white animate-pulse' : 'bg-[#161b2b] text-[#8a92a0]'"
+      [class]="
+        listening() ? 'bg-dyas-red text-white animate-pulse' : 'bg-[#161b2b] text-dyas-muted'
+      "
     >
       <app-icon name="mic" [size]="16" />
     </button>

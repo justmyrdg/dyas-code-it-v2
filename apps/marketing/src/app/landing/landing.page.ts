@@ -1,8 +1,8 @@
-import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, inject } from '@angular/core';
 import { IconComponent } from '../shared/icon.component';
 import { SiteHeaderComponent } from '../shared/site-header.component';
 import { SiteFooterComponent } from '../shared/site-footer.component';
+import { AppConfigService } from '../core/app-config.service';
 
 interface Feature {
   icon: 'code' | 'sandbox' | 'certificate' | 'check' | 'warning' | 'chart' | 'class' | 'megaphone';
@@ -14,10 +14,17 @@ interface Feature {
 
 @Component({
   selector: 'app-landing',
-  imports: [RouterLink, IconComponent, SiteHeaderComponent, SiteFooterComponent],
+  imports: [IconComponent, SiteHeaderComponent, SiteFooterComponent],
   templateUrl: './landing.page.html',
 })
 export class LandingPage {
+  private appConfig = inject(AppConfigService);
+
+  /** "Sign in" lives on the separate app frontend now — an absolute cross-app link, not a routerLink. */
+  signinUrl(): string {
+    return `${this.appConfig.appOrigin()}/signin`;
+  }
+
   readonly features: Feature[] = [
     {
       icon: 'code',

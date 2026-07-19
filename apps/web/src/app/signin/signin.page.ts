@@ -1,17 +1,19 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { AuthService } from '../core/auth.service';
+import { MARKETING_ORIGIN } from '../core/marketing-origin';
 
 @Component({
   selector: 'app-signin',
-  imports: [RouterLink, FormsModule],
+  imports: [FormsModule],
   templateUrl: './signin.page.html',
 })
 export class SigninPage {
   private auth = inject(AuthService);
   private router = inject(Router);
+  readonly marketingOrigin = MARKETING_ORIGIN;
 
   role = signal<'STUDENT' | 'TEACHER'>('STUDENT');
   mode = signal<'login' | 'register'>('login');

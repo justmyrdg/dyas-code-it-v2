@@ -13,12 +13,14 @@
     </nav>
     <div class="hidden md:flex gap-3 ml-auto">
       <a
-        routerLink="/signin"
+        [href]="signinUrl()"
+        target="_blank"
+        rel="noopener"
         class="text-sm font-bold text-dyas-ink border border-[#e4e7ec] rounded-lg px-5 py-2.5 whitespace-nowrap"
         >Sign in</a
       >
       <a
-        routerLink="/signin"
+        [href]="signinUrl()"
         class="text-sm font-bold text-white bg-dyas-red rounded-lg px-5 py-2.5 whitespace-nowrap"
         >Get started</a
       >
@@ -48,13 +50,15 @@
       <a href="/#pricing" (click)="closeMenu()" class="text-sm font-semibold text-[#3a414e] py-2.5">Pricing</a>
       <div class="flex flex-col gap-2.5 mt-2">
         <a
-          routerLink="/signin"
+          [href]="signinUrl()"
+          target="_blank"
+          rel="noopener"
           (click)="closeMenu()"
           class="text-sm font-bold text-dyas-ink border border-[#e4e7ec] rounded-lg px-5 py-3 text-center"
           >Sign in</a
         >
         <a
-          routerLink="/signin"
+          [href]="signinUrl()"
           (click)="closeMenu()"
           class="text-sm font-bold text-white bg-dyas-red rounded-lg px-5 py-3 text-center"
           >Get started</a

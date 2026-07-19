@@ -15,6 +15,8 @@ const e = process.env;
 export const env = {
   port: Number(e.PORT ?? 3000),
   webOrigin: e.WEB_ORIGIN ?? 'http://localhost:4200',
+  /** The separate marketing frontend (landing/about/docs/etc.) — needs its own CORS allowance. */
+  marketingOrigin: e.MARKETING_ORIGIN ?? 'http://localhost:4300',
   apiBaseUrl: e.API_BASE_URL ?? 'http://localhost:3000',
   jwtSecret: e.JWT_SECRET ?? 'dev-secret-change-me',
   github: {
@@ -35,4 +37,13 @@ export const env = {
   anthropicApiKey: e.ANTHROPIC_API_KEY ?? '',
   /** Dev login enabled when true (default in non-production) */
   devLogin: (e.DEV_LOGIN ?? (e.NODE_ENV === 'production' ? 'false' : 'true')) === 'true',
+  smtp: {
+    host: e.SMTP_HOST ?? '',
+    port: Number(e.SMTP_PORT ?? 587),
+    user: e.SMTP_USER ?? '',
+    pass: e.SMTP_PASS ?? '',
+    from: e.SMTP_FROM ?? 'DyasCodeIT <no-reply@dyascodeit.local>',
+  },
+  /** Controls what renders at "/" for logged-out visitors — unrelated to PlatformSettings.maintenanceMode. */
+  landingMode: (e.LANDING_MODE ?? 'enabled') as 'enabled' | 'maintenance' | 'coming_soon',
 };
